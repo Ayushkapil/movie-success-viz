@@ -1,0 +1,16 @@
+# Raw inputs are large and re-downloadable; keep the folder, ignore its contents.
+data/raw/*
+!data/raw/.gitkeep
+
+node_modules/
+.venv/
+dist/
+.DS_Store
+.env*
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Vercel CLI link folder
+.vercel/
