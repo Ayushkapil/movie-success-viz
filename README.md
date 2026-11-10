@@ -24,8 +24,8 @@ docs/          Methods, cited numbers, and static figures for the report
 Requirements: Node (version in `.nvmrc`, use `nvm use`), Python 3.11+, git.
 
 ```bash
-git clone <repo-url>
-cd <repo-folder>
+git clone https://github.com/Ayushkapil/movie-success-viz.git
+cd movie-success-viz
 nvm install
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r data/requirements.txt
