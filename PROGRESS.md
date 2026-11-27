@@ -6,8 +6,7 @@ Updated at the end of every session. Newest session first.
 
 ## Session 2 (2026-11-28): Phase 1, data pipeline
 
-**Status:** Phase 1 built and validated. One data question is open (Alice in Wonderland,
-below) before Phase 1 can be called done.
+**Status:** Phase 1 complete. Waiting for human confirmation before Phase 2.
 
 ### Completed
 
@@ -33,10 +32,11 @@ below) before Phase 1 can be called done.
 | **Catalogue** | **41,515** | |
 | Budget or revenue 0 or missing | 5,352 | 36,163 |
 | Budget or revenue <= $1,000 | 5,286 | 66 |
-| **Financial** | **5,286** | |
+| Documented exclusion list | 5,285 | 1 |
+| **Financial** | **5,285** | |
 
 - CPI-U base year 2024 (313.689). Latest release date in the data: 2017-08-04.
-- View 01: Pearson r 0.729 nominal (r² 0.531), 0.645 log-log (r² 0.415). 1,562 films
+- View 01: Pearson r 0.730 nominal (r² 0.533), 0.645 log-log (r² 0.416). 1,562 films
   (29.6%) earned less than their budget.
 - View 02: 9,085 films with 50+ votes. Mean 6.36, median 6.4, p5 4.9, p95 7.7. 76.9% fall
   between 5.5 and 7.5.
@@ -44,19 +44,23 @@ below) before Phase 1 can be called done.
   2016, so it is partial. Top 8: Drama, Comedy, Thriller, Romance, Action, Horror, Crime,
   Documentary.
 - Vote survivors at 20 / 50 / 100: catalogue 15,574 / 9,085 / 6,031; financial
-  4,839 / 4,350 / 3,785.
+  4,838 / 4,349 / 3,784.
 - Top 5 nominal: Avatar, Star Wars: The Force Awakens, Titanic, The Avengers, Jurassic World.
-- Top 5 adjusted (2024 dollars): Gone with the Wind, Alice in Wonderland (1951), Bambi,
-  Avatar, Snow White and the Seven Dwarfs.
+- Top 5 adjusted (2024 dollars): Gone with the Wind, Bambi, Avatar, Snow White and the
+  Seven Dwarfs, Star Wars (1977).
 - Output sizes: view01 380 KB, view02 0.3 KB, view03 51 KB, view04 5.5 KB, view05 452 KB,
-  meta 3.7 KB.
+  meta 4.1 KB.
 
 ### Decisions
 
 - Thresholds confirmed with the team: $1,000 suspect floor, 50 minimum votes, 0.5 rating
   bins, view 03 minimum 100 films per year, CPI base year 2024.
 - Two film sets: views 02 and 03 use the 41,515-film catalogue; views 01, 04, 05 use the
-  5,286-film financial set.
+  5,285-film financial set.
+- **Alice in Wonderland (1951), id 12092, is excluded from the financial set** through the
+  documented `EXCLUDED_FILMS` list in `build.py` (recorded in `meta.json`). TMDB lists its
+  revenue as $572,000,000, which put it 2nd in the adjusted ranking. No replacement value
+  was used. It stays in the catalogue, so views 02 and 03 are unchanged.
 - Sanity filters run before the money filters, so the money-filter counts differ slightly
   from the brief's step order. Each filter is still logged separately.
 - Columnar JSON for views 01 and 05 to meet size budgets. No down-sampling was needed.
@@ -66,23 +70,20 @@ below) before Phase 1 can be called done.
 
 - **Gone with the Wind does lead the adjusted ranking**, as expected.
 - **Alice in Wonderland (1951) ranks 2nd adjusted** on a TMDB revenue of $572,000,000. That
-  figure is far beyond what a 1951 release earned and looks like a data-entry error. The
-  pipeline keeps TMDB values as-is; we have not replaced it with an outside number.
+  figure is far beyond what a 1951 release earned and looks like a data-entry error.
+  Resolved: excluded (see Decisions). The figures above are after the exclusion.
 
 ### Open questions for the team
 
-1. **Alice in Wonderland (1951):** keep the TMDB value with a visible note in View 04, or
-   exclude the film through a documented exclusion list in `build.py` (logged in
-   `meta.json`)? No replacement value will be invented either way.
-2. A few low-budget rows still pass the $1,000 floor and look doubtful (for example The
+1. A few low-budget rows still pass the $1,000 floor and look doubtful (for example The
    Tiger: An Old Hunter's Tale, 2015, budget $5,000, ROI about 2,217). The floor was
    confirmed at $1,000, so they stay; worth a caveat in View 05.
-3. Still open from Session 1: Aryan's GitHub username; Node upgrade via `nvm install`
+2. Still open from Session 1: Aryan's GitHub username; Node upgrade via `nvm install`
    before Phase 2.
 
 ### Next step
 
-Answer question 1, rebuild if needed, then start Phase 2: "Read PROJECT_BRIEF_FULL.md and
+Start Phase 2: "Read PROJECT_BRIEF_FULL.md and
 PROGRESS.md, then do Phase 2."
 
 ---

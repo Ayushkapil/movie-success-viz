@@ -47,7 +47,7 @@ step table.
 | Set | Rule | Used by |
 |---|---|---|
 | Catalogue | Valid release date, year 1915 to 2017, runtime above 0, at least one genre, a title | View 02 (ratings), View 03 (genres) |
-| Financial | Catalogue films with budget and revenue both above $1,000 | View 01 (scatter), View 04 (ranking), View 05 (success) |
+| Financial | Catalogue films with budget and revenue both above $1,000, minus the exclusion list | View 01 (scatter), View 04 (ranking), View 05 (success) |
 
 Views 02 and 03 do not need money data, so restricting them to the ~5,300 films that report
 a budget and revenue would throw away most of the dataset for no reason.
@@ -62,7 +62,8 @@ In order, each logged into `meta.json` with rows before, rows after, and rows dr
 3. Catalogue: drop missing or invalid `release_date`, years outside 1915 to 2017,
    runtime missing or at most 0, no genre, no title. Each is a separate step.
 4. Financial: drop budget or revenue of 0 or missing (unreported, not real zeros), then
-   drop budget or revenue at or below $1,000 (suspect entries such as `113` for $113M).
+   drop budget or revenue at or below $1,000 (suspect entries such as `113` for $113M),
+   then drop the films on the documented exclusion list (below).
 5. Derived fields: `profit`, `roi`, and inflation-adjusted `budget_adj`, `revenue_adj`.
 
 Rules worth knowing:
@@ -80,6 +81,18 @@ Rules worth knowing:
   assumed: the build stops if 2017 has at least half as many films as 2016).
 
 All thresholds live as constants at the top of `build.py` and are copied into `meta.json`.
+
+## Exclusion list
+
+`EXCLUDED_FILMS` in `build.py` removes films whose TMDB money values are clearly wrong
+from the financial set. No outside value is ever substituted. Each entry records id, title,
+year, and reason, is copied into `meta.json` under `excluded_films`, and must match the data
+exactly or the build stops. Excluded films stay in the catalogue, since their ratings and
+genres are not in question. Only add an entry after a team decision, logged in `PROGRESS.md`.
+
+| id | Film | Reason |
+|---|---|---|
+| 12092 | Alice in Wonderland (1951) | Revenue listed as $572,000,000; would rank 2nd adjusted on that value alone |
 
 ## Outputs (`web/public/data/`)
 
@@ -109,4 +122,5 @@ columns back into row objects.
 - view 03 has 9 unique genres ending in Other, a complete year by genre grid, every year
   above the minimum, and shares summing to 1 per year;
 - view 04's nominal and adjusted top 25 orderings differ, and every view 04 id is in view 05;
+- no excluded film appears in views 04 or 05, and every exclusion has a reason;
 - every file is within its size budget.
