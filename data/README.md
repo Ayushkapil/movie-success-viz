@@ -3,12 +3,11 @@
 Offline Python pipeline that turns the raw Kaggle file into small, validated JSON files
 in `web/public/data/`. The browser never loads the raw dataset.
 
-Status: placeholder. `build.py` and `validate.py` are written in Phase 1.
-
 ## Requirements
 
 - Python 3.11 or newer (developed on 3.11.5)
-- pandas, pinned in `requirements.txt`
+- pandas, pinned in `requirements.txt` (numpy comes with it)
+- Network access on the first run only, to download CPI-U from the BLS API
 
 ## Setup
 
@@ -22,15 +21,92 @@ pip install -r data/requirements.txt
 
 ## Inputs (not committed)
 
-Place these in `data/raw/`:
+| File | Source | How it gets there |
+|---|---|---|
+| `data/raw/movies_metadata.csv` | The Movies Dataset by Rounak Banik, Kaggle (CC0) | Download by hand |
+| `data/raw/cpi_u.csv` | US BLS CPI-U annual averages, series `CUUR0000SA0` | Written by `build.py` on the first run |
 
-| File | Source |
-|---|---|
-| `movies_metadata.csv` | The Movies Dataset by Rounak Banik, Kaggle (CC0) |
-| `cpi_u.csv` | US BLS CPI-U annual average, series `CUUR0000SA0` (only if it cannot be downloaded automatically) |
+`build.py` fetches CPI-U from the BLS Public Data API v2 (no key needed, 12 requests of
+10 years each) and caches it as `cpi_u.csv` with columns `year,cpi`. Later runs read the
+cache and work offline. Unregistered API use is limited to about 25 requests per day, so
+avoid deleting the cache repeatedly. If the download fails, the build stops and asks for
+the file to be supplied by hand in the same format. Delete the file to force a re-download.
 
-## Run (from Phase 1 on)
+## Run
 
 ```bash
 python data/build.py && python data/validate.py
 ```
+
+`build.py` prints the row count after every cleaning step, the output sizes, and the top 5
+films by nominal and adjusted revenue. `validate.py` asserts the checks below and prints the
+step table.
+
+## Two film sets
+
+| Set | Rule | Used by |
+|---|---|---|
+| Catalogue | Valid release date, year 1915 to 2017, runtime above 0, at least one genre, a title | View 02 (ratings), View 03 (genres) |
+| Financial | Catalogue films with budget and revenue both above $1,000 | View 01 (scatter), View 04 (ranking), View 05 (success) |
+
+Views 02 and 03 do not need money data, so restricting them to the ~5,300 films that report
+a budget and revenue would throw away most of the dataset for no reason.
+
+## Cleaning steps
+
+In order, each logged into `meta.json` with rows before, rows after, and rows dropped:
+
+1. Drop rows whose `id` is not numeric (shifted-column rows).
+2. Deduplicate on `id`, keeping the copy with the most votes. Duplicates differ only in
+   `popularity` and `vote_count`.
+3. Catalogue: drop missing or invalid `release_date`, years outside 1915 to 2017,
+   runtime missing or at most 0, no genre, no title. Each is a separate step.
+4. Financial: drop budget or revenue of 0 or missing (unreported, not real zeros), then
+   drop budget or revenue at or below $1,000 (suspect entries such as `113` for $113M).
+5. Derived fields: `profit`, `roi`, and inflation-adjusted `budget_adj`, `revenue_adj`.
+
+Rules worth knowing:
+
+- **Primary genre** is the first genre TMDB lists for the film.
+- **Inflation:** `adjusted = nominal * (CPI base year / CPI release year)`. Base year 2024,
+  the latest full annual average. The 2025 average is missing October 2025, which BLS did
+  not collect during the 2025 lapse in appropriations.
+- **Lifetime gross** includes re-releases, so adjusting it by the original release year
+  overstates older films. View 04 must show this caveat.
+- **Rating outputs** (View 02) use films with at least 50 votes.
+- **View 03** counts a multi-genre film once in each of its genres, keeps the top 8 genres
+  plus Other, and covers only the run of years ending in 2016 where every year has at
+  least 100 catalogue films. 2017 is excluded as a partial year (checked in the data, not
+  assumed: the build stops if 2017 has at least half as many films as 2016).
+
+All thresholds live as constants at the top of `build.py` and are copied into `meta.json`.
+
+## Outputs (`web/public/data/`)
+
+| File | Shape | Budget |
+|---|---|---|
+| `view01_scatter.json` | `count`, `downsampled`, `stats`, `films` as columns (one array per field) | < 500 KB |
+| `view02_ratings.json` | `bin_edges`, `counts` (0.5 wide bins), `stats` | < 20 KB |
+| `view03_genres.json` | `genres`, year range, `films_per_year`, long `rows` of year, genre, count, share_of_year | < 200 KB |
+| `view04_ranking.json` | `top_n`, `cpi_base_year`, `films` as row objects (union of both top 25 lists) | < 20 KB |
+| `view05_films.json` | `count`, `films` as columns | < 1 MB |
+| `meta.json` | steps, film sets, thresholds, rules, CPI source, citation, output sizes | tiny |
+
+Views 01 and 05 use a columnar layout because repeating every key for ~5,300 films would
+push them over budget (row objects measured 774 KB and 1,002 KB). The web loader turns the
+columns back into row objects.
+
+## Validation
+
+`validate.py` reads thresholds back from `meta.json` and asserts:
+
+- no null, NaN, or infinity anywhere;
+- budget and revenue above the suspect threshold in views 01, 04, and 05;
+- years inside the configured range;
+- the step log chains correctly and ends at the stated film-set sizes;
+- columnar arrays all have the same length, views 01 and 05 hold the same films;
+- view 02 counts sum to its film count and there is one more bin edge than counts;
+- view 03 has 9 unique genres ending in Other, a complete year by genre grid, every year
+  above the minimum, and shares summing to 1 per year;
+- view 04's nominal and adjusted top 25 orderings differ, and every view 04 id is in view 05;
+- every file is within its size budget.
