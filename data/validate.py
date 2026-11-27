@@ -158,6 +158,12 @@ def main() -> None:
     assert not missing, f"view04 ids not in view05: {missing}"
     assert ids5 == set(films["id"]), "views 01 and 05 hold different films"
 
+    # Documented exclusions are really gone from every money view
+    excluded = {film["id"] for film in meta["excluded_films"]}
+    assert all(film["reason"] for film in meta["excluded_films"]), "exclusion without a reason"
+    leaked = excluded & (ids5 | {f["id"] for f in v4["films"]})
+    assert not leaked, f"excluded films present in money views: {leaked}"
+
     print("All checks passed.\n")
     print(f"{'branch':<10} {'step':<52} {'rows after':>10} {'dropped':>9}")
     for step in meta["steps"]:

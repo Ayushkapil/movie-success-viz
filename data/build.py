@@ -67,6 +67,21 @@ GENRE_MIN_FILMS_PER_YEAR = 100
 
 RANKING_TOP_N = 25
 
+# Films removed from the financial set by hand because a money value in TMDB is clearly
+# wrong. We never substitute an outside number; the film is simply left out of views
+# 01, 04, and 05. Its rating and genres are unaffected, so it stays in the catalogue.
+# The build stops if an entry no longer matches the data, so this list cannot go stale.
+# Each addition was decided by the team; see PROGRESS.md.
+EXCLUDED_FILMS = [
+    {
+        "id": 12092,
+        "title": "Alice in Wonderland",
+        "year": 1951,
+        "reason": "TMDB lists revenue as $572,000,000, far beyond what a 1951 release "
+        "earned; it would rank 2nd in the inflation-adjusted ranking on that value alone.",
+    },
+]
+
 # ---------------------------------------------------------------------------
 # CPI source: US Bureau of Labor Statistics, CPI for All Urban Consumers (CPI-U),
 # U.S. city average, all items, not seasonally adjusted, series CUUR0000SA0.
@@ -283,6 +298,18 @@ def build_financial(catalogue: pd.DataFrame, cpi: pd.Series) -> pd.DataFrame:
     log_step(
         branch, f"Drop budget or revenue <= ${SUSPECT_THRESHOLD:,} (suspect)", before, len(df)
     )
+
+    for film in EXCLUDED_FILMS:
+        match = df[df["id"] == film["id"]]
+        if len(match) != 1 or match.iloc[0]["title"] != film["title"] \
+                or match.iloc[0]["year"] != film["year"]:
+            stop(
+                f"excluded film {film['id']} ({film['title']}, {film['year']}) is not in "
+                "the financial set as listed. Update EXCLUDED_FILMS."
+            )
+    before = len(df)
+    df = df[~df["id"].isin([film["id"] for film in EXCLUDED_FILMS])]
+    log_step(branch, "Drop films on the documented exclusion list", before, len(df))
 
     df = df.copy()
     df["profit"] = df["revenue"] - df["budget"]
@@ -516,9 +543,10 @@ def main() -> None:
                 "films": len(financial),
                 "used_by": ["view01", "view04", "view05"],
                 "description": "Catalogue films that report both a budget and a "
-                f"revenue above ${SUSPECT_THRESHOLD:,}.",
+                f"revenue above ${SUSPECT_THRESHOLD:,}, minus the excluded films.",
             },
         },
+        "excluded_films": EXCLUDED_FILMS,
         "thresholds": {
             "suspect_money_threshold": SUSPECT_THRESHOLD,
             "min_vote_count": MIN_VOTE_COUNT,
