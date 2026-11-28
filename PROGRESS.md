@@ -7,7 +7,9 @@ Updated at the end of every session. Newest session first.
 ## Session 5 (2026-11-29): Phase 4, narrative and copy
 
 **Status:** Phase 4 copy drafted in `web/src/content/copy.ts`, built and checked at 1280
-and 390. Not committed yet. Every argumentative or evaluative line carries a
+and 390. Committed and pushed (f52817a). Not live yet: Vercel blocks every push since
+the import because the commit email (the IU address) is not linked to a GitHub account,
+so the site still serves c8e6175. Every argumentative or evaluative line carries a
 `// TEAM REVIEW` comment for Ayush and Aryan to keep, rewrite or cut.
 
 ### Completed
@@ -54,8 +56,10 @@ and 390. Not committed yet. Every argumentative or evaluative line carries a
 
 ### Next step
 
-1. Team review of the copy, then commit Phase 4.
-2. Phase 5: polish (responsive, accessibility, performance, Lighthouse).
+1. Unblock deploys: add the commit email to the GitHub account (or commit with an
+   address it already has), then redeploy and check the live site.
+2. Team review of the copy.
+3. Phase 5: polish (responsive, accessibility, performance, Lighthouse).
 
 ---
 
