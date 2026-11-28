@@ -358,6 +358,7 @@ def build_view01(fin: pd.DataFrame) -> dict:
     return {
         "count": len(fin),
         "downsampled": False,
+        "cpi_base_year": CPI_BASE_YEAR,
         "stats": {
             "pearson_r_nominal": round(r_nominal, 4),
             "r_squared_nominal": round(r_nominal**2, 4),

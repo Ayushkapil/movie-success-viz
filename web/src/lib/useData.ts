@@ -61,7 +61,7 @@ const VIEW05_COLUMNS = [
 ] as const satisfies readonly (keyof View05Film)[]
 
 export function decodeView01(raw: unknown): View01Data {
-  const r = expectKeys(raw, ['count', 'downsampled', 'stats', 'films'], 'view01') as unknown as View01Raw
+  const r = expectKeys(raw, ['count', 'downsampled', 'cpi_base_year', 'stats', 'films'], 'view01') as unknown as View01Raw
   return { ...r, films: columnsToRows(r.films, r.count, VIEW01_COLUMNS) }
 }
 

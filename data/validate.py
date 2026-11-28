@@ -95,6 +95,7 @@ def main() -> None:
     assert min(films["budget"]) > money_floor and min(films["revenue"]) > money_floor
     assert min(films["year"]) >= year_min and max(films["year"]) <= year_max
     assert len(set(films["id"])) == v1["count"], "view01 has duplicate ids"
+    assert v1["cpi_base_year"] == meta["cpi"]["base_year"]
     assert -1 <= v1["stats"]["pearson_r_nominal"] <= 1
     assert -1 <= v1["stats"]["pearson_r_loglog"] <= 1
     assert -1 <= v1["stats"]["pearson_r_adjusted"] <= 1

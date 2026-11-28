@@ -36,6 +36,8 @@ export interface View01Film {
 export interface View01Raw {
   count: number
   downsampled: boolean
+  /** Year the *_adj columns are expressed in. */
+  cpi_base_year: number
   stats: View01Stats
   films: Columns<View01Film>
 }
@@ -43,6 +45,7 @@ export interface View01Raw {
 export interface View01Data {
   count: number
   downsampled: boolean
+  cpi_base_year: number
   stats: View01Stats
   films: View01Film[]
 }
