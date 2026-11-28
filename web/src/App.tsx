@@ -80,10 +80,13 @@ export function App() {
           />
           <Section
             copy={copy.views.v05}
-            state={gateOn(v05, v03)}
+            state={gateOn(v05, meta)}
             withToggle={false}
             onEnter={onEnter}
-            chart={(data, mode) => <View05Success data={data} mode={mode} />}
+            chart={(data, mode) =>
+              // The floors and the CPI base year come from meta, so the gate waits for it.
+              meta.status === 'ready' && <View05Success data={data} meta={meta.data} mode={mode} />
+            }
           />
           <Loaded state={meta}>{(data) => <Methods meta={data} onEnter={onEnter} />}</Loaded>
         </Layout>

@@ -5,9 +5,24 @@
  * arguments below, never typed in. Text marked [Draft] is a Phase 2 placeholder; the
  * final narrative is written by the team in Phase 4.
  */
-import { type Mode, type View03Rising, type View04Summary } from '@/lib/encodings'
-import { decimal, number, percent } from '@/lib/format'
+import {
+  type Mode,
+  type View03Rising,
+  type View04Summary,
+  type View05Metric,
+  type View05Overlap,
+  type View05Status,
+  type View05TinyBudgets,
+} from '@/lib/encodings'
+import { currencyCompact, decimal, number, percent } from '@/lib/format'
 import type { Meta, View01Data, View02Data, View03Data, View04Data, View05Data } from '@/types/data'
+
+/** 1st, 2nd, 3rd, 4th, 11th, 21st. */
+function ordinal(n: number): string {
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  const suffix = teen ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th'
+  return `${n}${suffix}`
+}
 
 /** A scroll step. `mode` is what the chart shows while the step is active; "explore" hands the toggle to the reader. */
 export interface StepCopy {
@@ -208,15 +223,90 @@ export const copy = {
       kicker: '05',
       title: 'What even counts as success?',
       steps: [
-        { mode: 'honest', heading: 'Pick a definition.', body: '[Draft] Controls for the success metric arrive in Phase 3.' },
-        { mode: 'honest', heading: 'Set the bar.', body: '[Draft] A threshold slider will decide who counts as successful.' },
-        { mode: 'explore', heading: 'Explore.', body: '[Draft] Compare how many films pass under each definition.' },
+        {
+          mode: 'honest',
+          heading: 'Pick a definition.',
+          body: '[Draft] Success can mean box office, box office adjusted for inflation, profit, return on budget, or audience rating. Pick one above the chart.',
+        },
+        {
+          mode: 'honest',
+          heading: 'Set the bar.',
+          body: '[Draft] The slider sets how exclusive success is: the top share of films under the chosen measure. Return on budget skips the smallest budgets, and rating skips films with few votes.',
+        },
+        {
+          mode: 'explore',
+          heading: 'Explore.',
+          body: '[Draft] Hover a film in the list to find it in the scatter, and the other way round. The readout under the chart counts how rarely the definitions agree.',
+        },
       ] satisfies StepCopy[],
       loaded: (d: View05Data) => `${number(d.count)} films loaded`,
-      caption: () => '[Draft] Budget against average rating for every film with financial data.',
-      table: 'Budget, revenue, profit, ROI and rating for every film',
-      xLabel: 'Budget (US$, nominal)',
+      caption: () => '[Draft] Budget against rating. Highlighted films are successful under your definition.',
+      table: 'Budget, revenue, profit, return on budget and rating for every film',
+      xLabel: 'Budget (US$, nominal, log scale)',
       yLabel: 'Average rating (0 to 10)',
+      yLabelShort: 'Rating',
+      metric: (metric: View05Metric, baseYear: number): string =>
+        ({
+          revenue: 'Revenue',
+          revenue_adj: `Revenue in ${baseYear} dollars`,
+          profit: 'Profit',
+          roi: 'Return on budget',
+          vote_average: 'Average rating',
+        })[metric],
+      /** A metric value as the list and tooltip show it. */
+      value: (metric: View05Metric, v: number): string =>
+        metric === 'roi' ? `${decimal(v, 1)}x` : metric === 'vote_average' ? decimal(v, 1) : currencyCompact(v),
+      controls: {
+        metric: 'Success means',
+        top: 'Top',
+        topValue: (share: number) => percent(share, 0),
+        minBudget: 'Min budget',
+        minBudgetValue: (budget: number) => currencyCompact(budget),
+        minBudgetNote: (percentile: number) =>
+          percentile === 0 ? '(no floor)' : `(${ordinal(Math.round(percentile * 100))} percentile)`,
+        minVotes: 'Min votes',
+        minVotesValue: (votes: number) => number(votes),
+      },
+      current: (passed: number, eligible: number, cutoff: string) =>
+        `${number(passed)} of ${number(eligible)} eligible films pass, at ${cutoff} or more.`,
+      overlap: (o: View05Overlap) =>
+        `[Draft] At the default settings, ${number(o.any)} films pass at least one definition. Only ${number(o.all)} pass every one.`,
+      listTitle: (label: string) => `Top films by ${label.toLowerCase()}`,
+      empty: 'No film passes these settings.',
+      tinyBudgets: (tiny: View05TinyBudgets, floor: number, percentile: number) =>
+        [
+          `[Draft] Return on budget explodes on tiny budgets, so the default floor, the ${ordinal(Math.round(percentile * 100))} percentile budget of ${currencyCompact(floor)}, leaves out ${number(tiny.excluded)} films.`,
+          tiny.leader &&
+            `Without it, ${tiny.leader.title} would lead at ${decimal(tiny.leader.roi, 0)}x its ${currencyCompact(tiny.leader.budget)} budget.`,
+          tiny.doubtful &&
+            `Some tiny budgets look like errors: ${tiny.doubtful.title} reports ${currencyCompact(tiny.doubtful.budget)} from ${number(tiny.doubtful.vote_count)} votes.`,
+        ]
+          .filter(Boolean)
+          .join(' '),
+      tinyBudgetsShort: (tiny: View05TinyBudgets, floor: number, percentile: number) =>
+        `[Draft] Tiny budgets make return on budget explode, so the default floor (${currencyCompact(floor)}, ${ordinal(Math.round(percentile * 100))} percentile) leaves out ${number(tiny.excluded)} films.`,
+      tooltip: {
+        budget: (v: number) => `Budget: ${currencyCompact(v)}`,
+        rating: (v: number, votes: number) => `Rating: ${decimal(v, 1)} from ${number(votes)} votes`,
+        status: (status: View05Status, label: string, value: string) =>
+          ({
+            successful: `Successful: ${label.toLowerCase()} ${value}`,
+            below: `Below the bar: ${label.toLowerCase()} ${value}`,
+            budget: 'Not counted: budget under the minimum',
+            votes: 'Not counted: too few votes',
+          })[status],
+      },
+      columns: {
+        title: 'Title',
+        year: 'Year',
+        budget: 'Budget',
+        revenue: 'Revenue',
+        revenueAdj: (baseYear: number) => `Revenue in ${baseYear} dollars`,
+        profit: 'Profit',
+        roi: 'Return on budget (revenue / budget)',
+        rating: 'Average rating',
+        votes: 'Votes',
+      },
     },
   },
 
