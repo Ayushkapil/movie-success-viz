@@ -14,13 +14,15 @@ export interface StepCopy {
   heading: string
   body: string
   mode: Mode | 'explore'
+  /** Show the view's annotation of the distortion while this step is active. */
+  annotate?: boolean
 }
 
 /** The default four-step sequence for views 01 to 04 (brief 2.3). */
 function toggleSteps(what: string): StepCopy[] {
   return [
     { mode: 'misleading', heading: "As it's usually shown.", body: `[Draft] The ${what} as it often appears.` },
-    { mode: 'misleading', heading: "What's wrong.", body: '[Draft] An annotation will point at the distortion here.' },
+    { mode: 'misleading', annotate: true, heading: "What's wrong.", body: '[Draft] An annotation will point at the distortion here.' },
     { mode: 'honest', heading: 'The honest version.', body: '[Draft] The same data, redrawn with honest scales.' },
     { mode: 'explore', heading: 'Explore.', body: '[Draft] The toggle is yours now. Flip between the two versions.' },
   ]

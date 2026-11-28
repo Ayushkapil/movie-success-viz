@@ -42,7 +42,7 @@ export function Section<T>({
 }: {
   copy: SectionCopy<T>
   state: LoadState<T>
-  chart: (data: T, mode: Mode) => ReactNode
+  chart: (data: T, mode: Mode, annotate: boolean) => ReactNode
   withToggle?: boolean
   onEnter: (id: string) => void
 }) {
@@ -51,6 +51,8 @@ export function Section<T>({
   const [readerMode, setReaderMode] = useState<Mode>(() => stepMode(steps, steps.length - 1))
   const exploring = steps[active]?.mode === 'explore'
   const mode: Mode = exploring ? readerMode : stepMode(steps, active)
+  // Annotations stay on while exploring, so flipping back to misleading still explains it.
+  const annotate = steps[active]?.annotate === true || exploring
 
   const onActive = useCallback(
     (index: number) => {
@@ -89,7 +91,7 @@ export function Section<T>({
             )}
           </div>
           <div className="relative min-h-0 flex-1">
-            {near ? <Loaded state={state}>{(data) => chart(data, mode)}</Loaded> : null}
+            {near ? <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded> : null}
           </div>
           {state.status === 'ready' && (
             <div className="tabular text-sm text-ink-2">

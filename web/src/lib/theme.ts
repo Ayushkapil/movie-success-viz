@@ -43,10 +43,7 @@ export type GenreColor = (genre: string) => string
 /** Build the genre to color lookup from the ordered genre list in view03. */
 export function makeGenreColor(genres: readonly string[]): GenreColor {
   const lookup = new Map<string, string>()
-  genres
-    .filter((genre) => genre !== OTHER_GENRE)
-    .slice(0, GENRE_SLOTS.length)
-    .forEach((genre, index) => {
+  coloredGenres(genres).forEach((genre, index) => {
       const slot = GENRE_SLOTS[index]
       if (slot) lookup.set(genre, slot)
     })
@@ -58,6 +55,17 @@ export const GenreColorContext = createContext<GenreColor>(() => OTHER_GRAY)
 
 export function useGenreColor(): GenreColor {
   return useContext(GenreColorContext)
+}
+
+/** The genres that own a color slot, in slot order. Legends list these, then Other. */
+export function coloredGenres(genres: readonly string[]): string[] {
+  return genres.filter((genre) => genre !== OTHER_GENRE).slice(0, GENRE_SLOTS.length)
+}
+
+export const GenreListContext = createContext<readonly string[]>([])
+
+export function useGenreList(): readonly string[] {
+  return useContext(GenreListContext)
 }
 
 export const type = {

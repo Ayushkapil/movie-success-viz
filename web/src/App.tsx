@@ -7,7 +7,7 @@ import { Methods } from '@/components/Methods'
 import { ProgressNav, type NavItem } from '@/components/ProgressNav'
 import { Section } from '@/components/Section'
 import { copy } from '@/content/copy'
-import { GenreColorContext, makeGenreColor, OTHER_GRAY } from '@/lib/theme'
+import { coloredGenres, GenreColorContext, GenreListContext, makeGenreColor, OTHER_GRAY } from '@/lib/theme'
 import { useData, type LoadState } from '@/lib/useData'
 import { View01BudgetRevenue } from '@/views/View01BudgetRevenue'
 import { View02Ratings } from '@/views/View02Ratings'
@@ -40,6 +40,7 @@ export function App() {
     () => (v03.status === 'ready' ? makeGenreColor(v03.data.genres) : () => OTHER_GRAY),
     [v03],
   )
+  const genreList = useMemo(() => (v03.status === 'ready' ? coloredGenres(v03.data.genres) : []), [v03])
 
   const [current, setCurrent] = useState<string | null>(null)
   const onEnter = useCallback((id: string) => setCurrent(id), [])
@@ -47,6 +48,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <GenreColorContext.Provider value={genreColor}>
+      <GenreListContext.Provider value={genreList}>
         <Layout nav={<ProgressNav items={navItems} current={current} />}>
           <Hero />
           <Section
@@ -82,6 +84,7 @@ export function App() {
           />
           <Loaded state={meta}>{(data) => <Methods meta={data} onEnter={onEnter} />}</Loaded>
         </Layout>
+      </GenreListContext.Provider>
       </GenreColorContext.Provider>
     </MotionConfig>
   )

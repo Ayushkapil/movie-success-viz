@@ -5,6 +5,8 @@ import { color, type as typeScale } from '@/lib/theme'
 export interface ViewProps<T> {
   data: T
   mode: Mode
+  /** True on the "What's wrong" step and while exploring: draw the view's annotation. */
+  annotate?: boolean
 }
 
 /** The sized, pure chart inside a view. Tests render this directly. */
