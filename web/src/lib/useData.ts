@@ -1,0 +1,138 @@
+import { useEffect, useState } from 'react'
+import type {
+  Columns,
+  DataMap,
+  View01Data,
+  View01Film,
+  View01Raw,
+  View05Data,
+  View05Film,
+  View05Raw,
+} from '@/types/data'
+
+export type LoadState<T> =
+  | { status: 'loading' }
+  | { status: 'error'; error: string }
+  | { status: 'ready'; data: T }
+
+/**
+ * Turn a columnar payload back into row objects. Throws if a column is missing or
+ * the columns have different lengths, so a broken file fails loudly instead of
+ * rendering half a chart.
+ */
+export function columnsToRows<T extends object>(
+  columns: Columns<T>,
+  count: number,
+  keys: readonly (keyof T & string)[],
+): T[] {
+  for (const key of keys) {
+    const column = columns[key] as unknown[] | undefined
+    if (!Array.isArray(column)) throw new Error(`column "${key}" is missing`)
+    if (column.length !== count) {
+      throw new Error(`column "${key}" has ${column.length} values, expected ${count}`)
+    }
+  }
+  const rows: T[] = []
+  for (let i = 0; i < count; i += 1) {
+    const row = {} as T
+    for (const key of keys) row[key] = columns[key][i] as T[typeof key]
+    rows.push(row)
+  }
+  return rows
+}
+
+function expectKeys(raw: unknown, keys: readonly string[], file: string): Record<string, unknown> {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    throw new Error(`${file} is not a JSON object`)
+  }
+  const record = raw as Record<string, unknown>
+  const missing = keys.filter((key) => !(key in record))
+  if (missing.length > 0) throw new Error(`${file} is missing ${missing.join(', ')}`)
+  return record
+}
+
+const VIEW01_COLUMNS = [
+  'id', 'title', 'year', 'budget', 'revenue', 'budget_adj', 'revenue_adj', 'genre',
+] as const satisfies readonly (keyof View01Film)[]
+
+const VIEW05_COLUMNS = [
+  'id', 'title', 'year', 'genre', 'budget', 'revenue', 'revenue_adj', 'profit', 'roi',
+  'vote_average', 'vote_count',
+] as const satisfies readonly (keyof View05Film)[]
+
+export function decodeView01(raw: unknown): View01Data {
+  const r = expectKeys(raw, ['count', 'downsampled', 'stats', 'films'], 'view01') as unknown as View01Raw
+  return { ...r, films: columnsToRows(r.films, r.count, VIEW01_COLUMNS) }
+}
+
+export function decodeView05(raw: unknown): View05Data {
+  const r = expectKeys(raw, ['count', 'films'], 'view05') as unknown as View05Raw
+  return { ...r, films: columnsToRows(r.films, r.count, VIEW05_COLUMNS) }
+}
+
+function decodeAs<K extends keyof DataMap>(keys: readonly string[], file: string) {
+  return (raw: unknown) => expectKeys(raw, keys, file) as unknown as DataMap[K]
+}
+
+type Source<K extends keyof DataMap> = { file: string; decode: (raw: unknown) => DataMap[K] }
+
+export const SOURCES: { [K in keyof DataMap]: Source<K> } = {
+  view01: { file: 'view01_scatter.json', decode: decodeView01 },
+  view02: {
+    file: 'view02_ratings.json',
+    decode: decodeAs<'view02'>(['count', 'min_vote_count', 'bin_width', 'bin_edges', 'counts', 'stats'], 'view02'),
+  },
+  view03: {
+    file: 'view03_genres.json',
+    decode: decodeAs<'view03'>(['genres', 'year_first', 'year_last', 'films_per_year', 'rows'], 'view03'),
+  },
+  view04: {
+    file: 'view04_ranking.json',
+    decode: decodeAs<'view04'>(['top_n', 'cpi_base_year', 'films'], 'view04'),
+  },
+  view05: { file: 'view05_films.json', decode: decodeView05 },
+  meta: {
+    file: 'meta.json',
+    decode: decodeAs<'meta'>(['dataset', 'steps', 'film_sets', 'thresholds', 'cpi'], 'meta'),
+  },
+}
+
+// One request per file for the life of the page, even under StrictMode double effects.
+const cache = new Map<keyof DataMap, Promise<unknown>>()
+
+export function loadData<K extends keyof DataMap>(key: K): Promise<DataMap[K]> {
+  let pending = cache.get(key) as Promise<DataMap[K]> | undefined
+  if (!pending) {
+    const source: Source<K> = SOURCES[key]
+    pending = fetch(`${import.meta.env.BASE_URL}data/${source.file}`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`${source.file}: HTTP ${response.status}`)
+        return response.json() as Promise<unknown>
+      })
+      .then(source.decode)
+    cache.set(key, pending)
+    // Let a failed load be retried on the next mount instead of caching the error.
+    pending.catch(() => cache.delete(key))
+  }
+  return pending
+}
+
+/** Typed JSON loader with loading and error states. */
+export function useData<K extends keyof DataMap>(key: K): LoadState<DataMap[K]> {
+  const [state, setState] = useState<LoadState<DataMap[K]>>({ status: 'loading' })
+  useEffect(() => {
+    let live = true
+    loadData(key).then(
+      (data) => {
+        if (live) setState({ status: 'ready', data })
+      },
+      (error: unknown) => {
+        if (live) setState({ status: 'error', error: error instanceof Error ? error.message : String(error) })
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [key])
+  return state
+}
