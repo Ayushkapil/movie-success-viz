@@ -1,0 +1,69 @@
+// Writes every view, in both modes, to docs/figures as PNG (3x, 3600 x 2280 px) and, for
+// the views drawn in SVG, as a standalone SVG. Run with `npm run figures` from web/.
+//
+// It starts a Vite dev server for figures.html and drives headless Chrome, so it adds no
+// dependency. Set CHROME_PATH if Chrome is not in the default macOS location.
+import { execFile } from 'node:child_process'
+import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
+import { createServer } from 'vite'
+
+const run = promisify(execFile)
+const web = fileURLToPath(new URL('..', import.meta.url))
+const outDir = path.resolve(web, '../docs/figures')
+const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+
+const SIZE = { width: 1200, height: 760, scale: 3 }
+const FIGURES = [
+  ...['view01', 'view02', 'view03', 'view04'].flatMap((view) =>
+    ['misleading', 'honest'].map((mode) => ({ view, mode, name: `${view}-${mode}` })),
+  ),
+  { view: 'view05', mode: 'honest', name: 'view05' },
+]
+// View 04 is drawn in HTML, not SVG.
+const SVG_VIEWS = new Set(['view01', 'view02', 'view03', 'view05'])
+
+const server = await createServer({ root: web, logLevel: 'warn', server: { port: 5199 } })
+await server.listen()
+const base = server.resolvedUrls?.local[0]
+const profile = await mkdtemp(path.join(tmpdir(), 'figures-chrome-'))
+
+function chromeArgs(extra, url) {
+  return [
+    '--headless',
+    '--no-first-run',
+    '--no-default-browser-check',
+    `--user-data-dir=${profile}`,
+    '--hide-scrollbars',
+    `--window-size=${SIZE.width},${SIZE.height}`,
+    '--virtual-time-budget=15000',
+    ...extra,
+    url,
+  ]
+}
+
+try {
+  await mkdir(outDir, { recursive: true })
+  for (const { view, mode, name } of FIGURES) {
+    const url = `${base}figures.html?view=${view}&mode=${mode}`
+
+    const png = path.join(outDir, `${name}.png`)
+    await run(chrome, chromeArgs([`--force-device-scale-factor=${SIZE.scale}`, `--screenshot=${png}`], url))
+    const written = [`${name}.png (${Math.round((await stat(png)).size / 1024)} KB)`]
+
+    if (SVG_VIEWS.has(view)) {
+      const { stdout } = await run(chrome, chromeArgs(['--dump-dom'], url), { maxBuffer: 256 * 1024 * 1024 })
+      const svg = stdout.match(/<script type="text\/plain" id="svg-out">([\s\S]*?)<\/script>/)?.[1]
+      if (!svg) throw new Error(`${name}: the page did not produce an SVG`)
+      await writeFile(path.join(outDir, `${name}.svg`), `${svg}\n`)
+      written.push(`${name}.svg (${Math.round(svg.length / 1024)} KB)`)
+    }
+    console.log(written.join(', '))
+  }
+} finally {
+  await server.close()
+  await rm(profile, { recursive: true, force: true })
+}

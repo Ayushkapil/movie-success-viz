@@ -84,6 +84,14 @@ export const copy = {
     reset: 'Show all evenly',
   },
 
+  /** Static exports in docs/figures (web/figures.html), for the report and poster. */
+  figures: {
+    v05Passes: (top: string, metric: string) => `Top ${top} by ${metric}`,
+    v05Rest: 'Every other film',
+    source: (title: string, dataset: string, author: string, license: string) =>
+      `${title} Data: ${dataset} by ${author} (${license}).`,
+  },
+
   views: {
     v01: {
       id: 'budget',
