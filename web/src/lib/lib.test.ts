@@ -59,22 +59,43 @@ describe('genre palette', () => {
 })
 
 describe('view 01 encoding', () => {
-  const s = summarizeView01(loadFixture('view01').films)
+  const films = loadFixture('view01').films
+  const s = summarizeView01(films)
 
-  it('honest mode starts both axes at zero and spans the full range', () => {
+  it('honest mode starts both axes at zero, in inflation-adjusted dollars', () => {
     const e = view01Encoding('honest', dims, s)
-    expect(e.x.domain).toEqual([0, s.budgetMax])
-    expect(e.y.domain).toEqual([0, s.revenueMax])
+    expect(e.fields).toEqual({ x: 'budget_adj', y: 'revenue_adj' })
+    expect(e.x.domain).toEqual([0, Math.max(...films.map((f) => f.budget_adj))])
+    expect(e.y.domain).toEqual([0, Math.max(...films.map((f) => f.revenue_adj))])
     expect(e.clip).toBe(false)
     expect(e.showBreakEven).toBe(true)
   })
 
-  it('misleading mode truncates both axes and clips instead of removing', () => {
-    const e = view01Encoding('misleading', dims, s)
-    expect(e.x.domain[0]).toBeGreaterThan(0)
-    expect(e.y.domain[0]).toBeGreaterThan(0)
-    expect(e.x.domain[1]).toBeLessThan(s.budgetMax)
+  it('honest log scale covers every film on whole powers of ten', () => {
+    const e = view01Encoding('honest', dims, s, 'log')
+    expect(e.scale).toBe('log')
+    for (const [lo, hi] of [e.x.domain, e.y.domain]) {
+      expect(Number.isInteger(Math.log10(lo))).toBe(true)
+      expect(Number.isInteger(Math.log10(hi))).toBe(true)
+    }
+    expect(e.x.domain[0]).toBeLessThanOrEqual(s.budgetAdj[0])
+    expect(e.y.domain[1]).toBeGreaterThanOrEqual(s.revenueAdj[1])
+  })
+
+  it('misleading mode is a nominal, linear window that clips instead of removing', () => {
+    const e = view01Encoding('misleading', dims, s, 'log')
+    expect(e.fields).toEqual({ x: 'budget', y: 'revenue' })
+    expect(e.scale).toBe('linear')
+    expect(e.x.domain).toEqual(s.budgetWindow)
+    expect(e.y.domain).toEqual(s.revenueWindow)
     expect(e.clip).toBe(true)
+  })
+
+  it('the misleading window hides almost every film that lost money', () => {
+    const [yLo] = s.revenueWindow
+    const losers = films.filter((f) => f.revenue < f.budget)
+    const belowCut = losers.filter((f) => f.revenue < yLo)
+    expect(belowCut.length / losers.length).toBeGreaterThan(0.9)
   })
 
   it('maps the y range bottom to top inside the margins', () => {

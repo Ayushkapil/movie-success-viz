@@ -38,35 +38,47 @@ const CHART_MARGIN: Margin = { top: 16, right: 20, bottom: 44, left: 64 }
 
 // View 01: budget vs revenue scatter
 
+/**
+ * Misleading window, as percentiles of nominal budget and revenue. The revenue floor sits
+ * at the 75th percentile, so nearly every film that lost money falls below the cut and is
+ * clipped. This is the survivorship view of "big budget, big revenue": only hits remain.
+ * The data does not support the other reading, a window where the trend looks tighter:
+ * every truncated window tried has a lower correlation than the full range.
+ */
+export const VIEW01_BUDGET_WINDOW: [number, number] = [0.5, 0.99]
+export const VIEW01_REVENUE_WINDOW: [number, number] = [0.75, 0.99]
+
+export type View01Scale = 'linear' | 'log'
+
 export interface View01Summary {
-  budgetMax: number
-  revenueMax: number
-  /** Sub-range the misleading mode zooms into. */
+  /** Nominal sub-ranges the misleading mode zooms into. */
   budgetWindow: [number, number]
   revenueWindow: [number, number]
+  /** Inflation-adjusted extents, for the honest axes. */
+  budgetAdj: [number, number]
+  revenueAdj: [number, number]
 }
 
-/**
- * PLACEHOLDER window for the misleading zoom: the middle half (25th to 75th
- * percentile) of each axis. Phase 3 picks the final window and documents why.
- */
-export const VIEW01_WINDOW_QUANTILES: [number, number] = [0.25, 0.75]
-
-export function summarizeView01(films: readonly View01Film[]): View01Summary {
+export function summarizeView01(
+  films: readonly Pick<View01Film, 'budget' | 'revenue' | 'budget_adj' | 'revenue_adj'>[],
+): View01Summary {
   const budgets = films.map((f) => f.budget)
   const revenues = films.map((f) => f.revenue)
-  const [lo, hi] = VIEW01_WINDOW_QUANTILES
   const q = (values: number[], p: number) => quantile(values, p) ?? 0
+  const extent = (values: number[]): [number, number] => [Math.min(...values), Math.max(...values)]
   return {
-    budgetMax: Math.max(...budgets),
-    revenueMax: Math.max(...revenues),
-    budgetWindow: [q(budgets, lo), q(budgets, hi)],
-    revenueWindow: [q(revenues, lo), q(revenues, hi)],
+    budgetWindow: [q(budgets, VIEW01_BUDGET_WINDOW[0]), q(budgets, VIEW01_BUDGET_WINDOW[1])],
+    revenueWindow: [q(revenues, VIEW01_REVENUE_WINDOW[0]), q(revenues, VIEW01_REVENUE_WINDOW[1])],
+    budgetAdj: extent(films.map((f) => f.budget_adj)),
+    revenueAdj: extent(films.map((f) => f.revenue_adj)),
   }
 }
 
 export interface View01Encoding {
   margin: Margin
+  /** Which money columns the axes read: nominal when misleading, adjusted when honest. */
+  fields: { x: 'budget' | 'budget_adj'; y: 'revenue' | 'revenue_adj' }
+  scale: View01Scale
   x: LinearConfig
   y: LinearConfig
   /** Misleading mode clips points outside the window; they are never removed. */
@@ -74,16 +86,45 @@ export interface View01Encoding {
   showBreakEven: boolean
 }
 
-export function view01Encoding(mode: Mode, dims: Dims, s: View01Summary): View01Encoding {
+/** Widen a positive extent to whole powers of ten, so log ticks land on 1, 10, 100. */
+function decades([lo, hi]: [number, number]): [number, number] {
+  return [10 ** Math.floor(Math.log10(lo)), 10 ** Math.ceil(Math.log10(hi))]
+}
+
+/**
+ * Honest mode plots inflation-adjusted dollars because the films span decades (brief
+ * criterion 2). `scale` is the reader's linear/log choice inside honest mode; the
+ * misleading mode is always linear.
+ */
+export function view01Encoding(
+  mode: Mode,
+  dims: Dims,
+  s: View01Summary,
+  scale: View01Scale = 'linear',
+): View01Encoding {
   const margin = CHART_MARGIN
   const size = inner(dims, margin)
-  const honest = mode === 'honest'
+  const range = { x: [0, size.width] as [number, number], y: [size.height, 0] as [number, number] }
+  if (mode === 'misleading') {
+    return {
+      margin,
+      fields: { x: 'budget', y: 'revenue' },
+      scale: 'linear',
+      x: { domain: s.budgetWindow, range: range.x },
+      y: { domain: s.revenueWindow, range: range.y },
+      clip: true,
+      showBreakEven: false,
+    }
+  }
+  const log = scale === 'log'
   return {
     margin,
-    x: { domain: honest ? [0, s.budgetMax] : s.budgetWindow, range: [0, size.width] },
-    y: { domain: honest ? [0, s.revenueMax] : s.revenueWindow, range: [size.height, 0] },
-    clip: !honest,
-    showBreakEven: honest,
+    fields: { x: 'budget_adj', y: 'revenue_adj' },
+    scale,
+    x: { domain: log ? decades(s.budgetAdj) : [0, s.budgetAdj[1]], range: range.x },
+    y: { domain: log ? decades(s.revenueAdj) : [0, s.revenueAdj[1]], range: range.y },
+    clip: false,
+    showBreakEven: true,
   }
 }
 
