@@ -4,6 +4,61 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 5 (2026-11-29): Phase 4, narrative and copy
+
+**Status:** Phase 4 copy drafted in `web/src/content/copy.ts`, built and checked at 1280
+and 390. Not committed yet. Every argumentative or evaluative line carries a
+`// TEAM REVIEW` comment for Ayush and Aryan to keep, rewrite or cut.
+
+### Completed
+
+- Hero: a three-sentence framing of the question, then the scroll cue.
+- Section intros: each view keeps its question as the title and adds one sentence on why
+  it matters (`why` in `SectionCopy`, shown under the title).
+- Steps: views 01 to 04 each have four steps written out (as usually shown, what is
+  wrong, the honest version, explore), naming the technique: truncated axis, unstable
+  baseline, nominal dollars. View 05's three steps explain the controls and the overlap.
+- Captions, scale notes and annotations: every `[Draft]` tag is gone.
+- Conclusion: a new section between view 05 and the methods ties the four drawing choices
+  to view 05's point that the answer depends on how success is defined and how the chart
+  is drawn. It is in the side nav as "End".
+- Methods: rebuilt from `meta.json` into Data (citation, film sets, the cleaning table,
+  the excluded film), Rules (primary genre, genre counting, view 03 year range and the
+  partial 2017, duplicates, zero and suspect money, CPI and the formula, vote threshold
+  and why), Known caveats, The charts this project critiques, Other sources, Credits.
+- Claims in the step text were checked against the data before writing them: losses
+  happen in every budget quintile (about a third of films in the lower four, a fifth in
+  the top), several genres rise in count but fall in share, older films take most of
+  the inflation-adjusted top 15, and the view 02 truncated axis exaggerates the tallest
+  bar against the shortest.
+- `tsc -b`, 39 tests and `npm run build` pass. No em or en dashes on the page.
+
+### Decisions
+
+- **`// TEAM REVIEW` replaces `[Draft]`.** The brief asks for comments in `copy.ts`, not
+  visible tags, so the page reads as finished while the source shows what needs review.
+- **Step text has no numbers.** Steps are fixed strings; the numbers live in the
+  annotations and captions, which read them from data. This keeps "no hardcoded numbers"
+  without making steps depend on loaded data.
+- **References** sit in `copy.methods.references`: Wikipedia's list of highest-grossing
+  films, Box Office Mojo's worldwide lifetime grosses, and The Numbers' genre market
+  share page.
+
+### Open for the team
+
+- The rating bar chart reference has no specific example yet (the brief says "various
+  media outlets"). Add one published chart and its link in `copy.methods.references`.
+- Confirm each reference link points at the chart being critiqued. The Numbers blocks
+  automated requests, so that link was not checked.
+- Review every `// TEAM REVIEW` line in `copy.ts`; they are the argument.
+
+### Next step
+
+1. Team review of the copy, then commit Phase 4.
+2. Phase 5: polish (responsive, accessibility, performance, Lighthouse).
+
+---
+
 ## Session 4 (2026-11-28): Phase 3, the real views
 
 **Status:** All five views built, tested, committed and pushed. Every view checked in the
