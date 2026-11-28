@@ -37,6 +37,11 @@ browser at 1280 and 390 wide; two phone layout fixes came out of that pass (belo
     line moves to 81% of the viewport, in the clear strip under the 62vh chart.
   - The view 01 clip note wraps to three lines at 390 and was cut off; its box now has
     room for three lines and sits just above the x-axis.
+- Deployed on Vercel (project `movie-success-viz`, Root Directory `web`, Vite preset,
+  default build settings): https://movie-success-viz.vercel.app. Pushes to `main` deploy
+  to production. The live site passes the same check as local: all six data files load,
+  all five charts mount, every step sequence flips the mode at 1280 and 390, and nothing
+  scrolls sideways.
 
 ### Decisions
 
@@ -68,7 +73,9 @@ browser at 1280 and 390 wide; two phone layout fixes came out of that pass (belo
   (about $5K, 17 votes) is the doubtful case; the 10th percentile floor removes both.
 - At the default settings far more films pass at least one definition than pass all
   five; the overlap line quotes both from the data.
-- Visual checks need the browser pane visible; when it is hidden, no chart mounts.
+- Visual checks need the browser pane visible; when it is hidden, no chart mounts and
+  scripted scrolling stalls. Scroll in small steps to test the steps: a single jump does
+  not fire the step observers.
 - On a phone the genre legend is a sideways scroll strip with no visible cue that it
   scrolls; an edge fade would help (polish).
 - The space under views 02 and 03 on early steps is reserved for annotations that appear
@@ -80,8 +87,7 @@ None.
 
 ### Next step
 
-1. Confirm the Vercel preview of the pushed Phase 3 build.
-2. Start Phase 4: the team writes the narrative and the critique of each misleading view.
+1. Start Phase 4: the team writes the narrative and the critique of each misleading view.
 
 ---
 
