@@ -63,11 +63,12 @@ push and the Vercel import, both by Ayush).
 
 ### Open questions for the team
 
-1. Aryan's GitHub username (his IU user is aryakath; GitHub needs his GitHub login).
+None. Aryan (GitHub `aryanKathale`) was invited to the repo with write access; he needs
+to accept the invitation.
 
 ### Next step
 
-1. Push `main`, then import the repo in Vercel with Root Directory `web` and confirm the
+1. `main` is pushed. Import the repo in Vercel with Root Directory `web` and confirm the
    preview URL loads.
 2. Start Phase 3: "Read PROJECT_BRIEF_FULL.md and PROGRESS.md, then do Phase 3."
 
