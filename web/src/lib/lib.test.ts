@@ -4,11 +4,11 @@ import {
   summarizeView01,
   summarizeView03,
   view01Encoding,
+  view02Distortion,
   view02Encoding,
   view03Encoding,
   view04Encoding,
   view05Encoding,
-  VIEW02_MISLEADING_X,
   type Dims,
 } from './encodings'
 import { currencyCompact, decimal, number, percent } from './format'
@@ -117,9 +117,16 @@ describe('view 02 encoding', () => {
 
   it('misleading mode zooms x and lifts the baseline above zero', () => {
     const e = view02Encoding('misleading', dims, v2)
-    expect(e.x.domain).toEqual(VIEW02_MISLEADING_X)
+    expect(e.x.domain).toEqual([Math.round(v2.stats.p5), Math.round(v2.stats.p95)])
     expect(e.y.domain[0]).toBeGreaterThan(0)
     expect(e.y.domain[1]).toBeGreaterThanOrEqual(Math.max(...v2.counts))
+  })
+
+  it('reports how much the lifted baseline exaggerates the visible bars', () => {
+    const d = view02Distortion(v2)
+    expect(d.baseline).toBeGreaterThan(0)
+    expect(d.drawn).toBeGreaterThan(d.real)
+    expect(d.real).toBeGreaterThan(1)
   })
 })
 

@@ -130,8 +130,15 @@ export function view01Encoding(
 
 // View 02: ratings histogram
 
-/** Misleading x window, from the brief: "zooms to roughly 5 to 8". */
-export const VIEW02_MISLEADING_X: [number, number] = [5, 8]
+type View02Input = Pick<View02Data, 'bin_edges' | 'counts' | 'stats'>
+
+/**
+ * Misleading x window: the 5th to 95th percentile of ratings, rounded to whole points.
+ * Zooming to where most films sit makes ordinary differences look dramatic.
+ */
+export function view02Window(stats: View02Data['stats']): [number, number] {
+  return [Math.round(stats.p5), Math.round(stats.p95)]
+}
 
 export interface View02Encoding {
   margin: Margin
@@ -141,16 +148,24 @@ export interface View02Encoding {
   zeroBaseline: boolean
 }
 
+/** Extra room on top for the mean and median label, the same in both modes. */
+const VIEW02_MARGIN: Margin = { ...CHART_MARGIN, top: 32 }
+
+/** Counts of the bins that lie wholly inside [lo, hi]. */
+function binsWithin(data: View02Input, [lo, hi]: [number, number]): number[] {
+  return data.counts.filter((_, i) => {
+    const a = data.bin_edges[i]
+    const b = data.bin_edges[i + 1]
+    return a !== undefined && b !== undefined && a >= lo && b <= hi
+  })
+}
+
 /**
  * Misleading mode starts the y axis at the shortest bar inside the zoomed window,
- * rounded down to a nice tick (PLACEHOLDER rule, final choice in Phase 3).
+ * rounded down to a nice tick, so the shortest visible bar is barely a sliver.
  */
-export function view02Encoding(
-  mode: Mode,
-  dims: Dims,
-  data: Pick<View02Data, 'bin_edges' | 'counts'>,
-): View02Encoding {
-  const margin = CHART_MARGIN
+export function view02Encoding(mode: Mode, dims: Dims, data: View02Input): View02Encoding {
+  const margin = VIEW02_MARGIN
   const size = inner(dims, margin)
   const maxCount = Math.max(...data.counts)
   if (mode === 'honest') {
@@ -162,21 +177,30 @@ export function view02Encoding(
       zeroBaseline: true,
     }
   }
-  const [xLo, xHi] = VIEW02_MISLEADING_X
-  const visible = data.counts.filter((_, i) => {
-    const lo = data.bin_edges[i]
-    const hi = data.bin_edges[i + 1]
-    return lo !== undefined && hi !== undefined && lo >= xLo && hi <= xHi
-  })
+  const window = view02Window(data.stats)
+  const visible = binsWithin(data, window)
   const minVisible = visible.length > 0 ? Math.min(...visible) : 0
   const [yLo, yHi] = scaleLinear().domain([minVisible, maxCount]).nice().domain() as [number, number]
   return {
     margin,
-    x: { domain: [xLo, xHi], range: [0, size.width] },
+    x: { domain: window, range: [0, size.width] },
     y: { domain: [yLo, yHi], range: [size.height, 0] },
     clip: true,
     zeroBaseline: false,
   }
+}
+
+/**
+ * How much the misleading baseline exaggerates: the tallest visible bar over the
+ * shortest, as drawn (heights above the baseline) and as counted.
+ */
+export function view02Distortion(data: View02Input): { baseline: number; drawn: number; real: number } {
+  const enc = view02Encoding('misleading', { width: 1, height: 1 }, data)
+  const baseline = enc.y.domain[0]
+  const visible = binsWithin(data, enc.x.domain)
+  const lo = Math.min(...visible)
+  const hi = Math.max(...visible)
+  return { baseline, drawn: (hi - baseline) / (lo - baseline), real: hi / lo }
 }
 
 // View 03: genres over time
