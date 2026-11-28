@@ -50,12 +50,13 @@ export function ScrollStep({
     <div ref={ref} className="flex min-h-[70vh] items-center py-8 first:pt-[20vh] last:pb-[30vh]">
       <div
         className={[
-          'max-w-[36ch] rounded-md border border-rule bg-surface/95 p-4 transition-opacity duration-300 lg:border-0 lg:bg-transparent lg:p-0',
-          active ? 'opacity-100' : 'opacity-40',
+          'max-w-[36ch] rounded-md border border-rule bg-surface/95 p-4 lg:border-0 lg:bg-transparent lg:p-0',
+          // Inactive steps fade by color, not opacity, so their text keeps AA contrast.
+          '[&>*]:transition-colors [&>*]:duration-300',
         ].join(' ')}
       >
-        <h3 className="font-sans text-lg font-semibold">{step.heading}</h3>
-        <p className="mt-2 text-ink-2">{step.body}</p>
+        <h3 className={['font-sans text-lg font-semibold', active ? 'text-ink' : 'text-ink-3'].join(' ')}>{step.heading}</h3>
+        <p className={['mt-2', active ? 'text-ink-2' : 'text-ink-3'].join(' ')}>{step.body}</p>
       </div>
     </div>
   )

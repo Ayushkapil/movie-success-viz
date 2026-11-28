@@ -99,19 +99,22 @@ export function Section<T>({
               </>
             )}
           </div>
-          <div className="relative min-h-0 flex-1">
-            {near ? (
-              <Suspense fallback={null}>
-                <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded>
-              </Suspense>
-            ) : null}
-          </div>
-          {state.status === 'ready' && (
-            <div className="tabular text-sm text-ink-2">
-              <p>{copy.caption(state.data, mode)}</p>
-              <p className="text-ink-3">{copy.loaded(state.data)}</p>
+          {/* The caption says what the current version shows, so it doubles as the chart's text summary. */}
+          <figure aria-labelledby={`${id}-title`} aria-describedby={`${id}-caption`} className="m-0 flex min-h-0 flex-1 flex-col gap-2">
+            <div className="relative min-h-0 flex-1">
+              {near ? (
+                <Suspense fallback={null}>
+                  <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded>
+                </Suspense>
+              ) : null}
             </div>
-          )}
+            {state.status === 'ready' && (
+              <figcaption id={`${id}-caption`} className="tabular text-sm text-ink-2">
+                <p>{copy.caption(state.data, mode)}</p>
+                <p className="text-ink-3">{copy.loaded(state.data)}</p>
+              </figcaption>
+            )}
+          </figure>
         </div>
 
         {/* On a phone the chart sits above the steps, so a card slides under it instead of covering the axes. */}

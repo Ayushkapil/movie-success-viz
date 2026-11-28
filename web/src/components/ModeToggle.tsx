@@ -18,15 +18,14 @@ export function ModeToggle({
 }) {
   return (
     <div className="tabular flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <div role="radiogroup" aria-label={copy.toggle.label} className="inline-flex rounded-md border border-accent p-0.5">
+      <div role="group" aria-label={copy.toggle.label} className="inline-flex rounded-md border border-accent p-0.5">
         {MODES.map((m) => {
           const selected = m === mode
           return (
             <button
               key={m}
               type="button"
-              role="radio"
-              aria-checked={selected}
+              aria-pressed={selected}
               aria-disabled={locked}
               onClick={() => {
                 if (!locked) onChange(m)

@@ -15,11 +15,13 @@ export function ProgressNav({ items, current }: { items: NavItem[]; current: str
       <ol className="space-y-2 text-right text-xs">
         {items.map((item) => {
           const isCurrent = item.id === current
+          // The accessible name starts with the visible text, so voice control can find the link.
+          const name = item.label.startsWith(item.short) ? item.label : `${item.short}: ${item.label}`
           return (
             <li key={item.id}>
               <a
                 href={`#${item.id}`}
-                aria-label={item.label}
+                aria-label={name}
                 title={item.label}
                 aria-current={isCurrent ? 'location' : undefined}
                 className={isCurrent ? 'font-semibold text-accent' : 'text-ink-3 hover:text-ink'}

@@ -77,7 +77,7 @@ export const copy = {
     error: (detail: string) => `Could not load the data for this chart (${detail}).`,
   },
 
-  nav: { label: 'Sections' },
+  nav: { label: 'Sections', skip: 'Skip to the story' },
 
   legend: {
     label: 'Emphasize genres',
