@@ -1,5 +1,5 @@
 import { useInView } from 'framer-motion'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { StepCopy } from '@/content/copy'
 import type { Mode } from '@/lib/encodings'
 import type { LoadState } from '@/lib/useData'
@@ -41,12 +41,15 @@ export function Section<T>({
   chart,
   withToggle = true,
   onEnter,
+  onNear,
 }: {
   copy: SectionCopy<T>
   state: LoadState<T>
   chart: (data: T, mode: Mode, annotate: boolean) => ReactNode
   withToggle?: boolean
   onEnter: (id: string) => void
+  /** Called once when the section comes within a screen of the viewport, to start its data loading. */
+  onNear?: (id: string) => void
 }) {
   const { id, steps } = copy
   const [active, setActive] = useState(0)
@@ -72,6 +75,9 @@ export function Section<T>({
   useEffect(() => {
     if (centered) onEnter(id)
   }, [centered, id, onEnter])
+  useEffect(() => {
+    if (near) onNear?.(id)
+  }, [near, id, onNear])
 
   return (
     <section ref={ref} id={id} aria-labelledby={`${id}-title`} className="border-t border-rule">
@@ -94,7 +100,11 @@ export function Section<T>({
             )}
           </div>
           <div className="relative min-h-0 flex-1">
-            {near ? <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded> : null}
+            {near ? (
+              <Suspense fallback={null}>
+                <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded>
+              </Suspense>
+            ) : null}
           </div>
           {state.status === 'ready' && (
             <div className="tabular text-sm text-ink-2">

@@ -117,10 +117,14 @@ export function loadData<K extends keyof DataMap>(key: K): Promise<DataMap[K]> {
   return pending
 }
 
-/** Typed JSON loader with loading and error states. */
-export function useData<K extends keyof DataMap>(key: K): LoadState<DataMap[K]> {
+/**
+ * Typed JSON loader with loading and error states. Nothing is requested until `enabled`
+ * turns true, so a section's file loads only as the reader approaches it.
+ */
+export function useData<K extends keyof DataMap>(key: K, enabled = true): LoadState<DataMap[K]> {
   const [state, setState] = useState<LoadState<DataMap[K]>>({ status: 'loading' })
   useEffect(() => {
+    if (!enabled) return
     let live = true
     loadData(key).then(
       (data) => {
@@ -133,6 +137,6 @@ export function useData<K extends keyof DataMap>(key: K): LoadState<DataMap[K]> 
     return () => {
       live = false
     }
-  }, [key])
+  }, [key, enabled])
   return state
 }

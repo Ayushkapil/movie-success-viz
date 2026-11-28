@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion'
-import { useCallback, useMemo, useState } from 'react'
+import { lazy, useCallback, useMemo, useState } from 'react'
 import { Conclusion } from '@/components/Conclusion'
 import { Hero } from '@/components/Hero'
 import { Layout } from '@/components/Layout'
@@ -10,11 +10,13 @@ import { Section } from '@/components/Section'
 import { copy } from '@/content/copy'
 import { coloredGenres, GenreColorContext, GenreListContext, makeGenreColor, OTHER_GRAY } from '@/lib/theme'
 import { useData, type LoadState } from '@/lib/useData'
-import { View01BudgetRevenue } from '@/views/View01BudgetRevenue'
-import { View02Ratings } from '@/views/View02Ratings'
-import { View03Genres } from '@/views/View03Genres'
-import { View04Ranking } from '@/views/View04Ranking'
-import { View05Success } from '@/views/View05Success'
+
+// Each view's code (visx, d3, motion) is its own chunk, fetched when its section mounts.
+const View01BudgetRevenue = lazy(() => import('@/views/View01BudgetRevenue').then((m) => ({ default: m.View01BudgetRevenue })))
+const View02Ratings = lazy(() => import('@/views/View02Ratings').then((m) => ({ default: m.View02Ratings })))
+const View03Genres = lazy(() => import('@/views/View03Genres').then((m) => ({ default: m.View03Genres })))
+const View04Ranking = lazy(() => import('@/views/View04Ranking').then((m) => ({ default: m.View04Ranking })))
+const View05Success = lazy(() => import('@/views/View05Success').then((m) => ({ default: m.View05Success })))
 
 const navItems: NavItem[] = [
   ...Object.values(copy.views).map((v) => ({ id: v.id, label: `${v.kicker} ${v.title}`, short: v.kicker })),
@@ -31,11 +33,19 @@ function gateOn<T>(state: LoadState<T>, gate: LoadState<unknown>): LoadState<T> 
 }
 
 export function App() {
-  const v01 = useData('view01')
-  const v02 = useData('view02')
-  const v03 = useData('view03')
-  const v04 = useData('view04')
-  const v05 = useData('view05')
+  // Each view's file loads as its section comes near. View 01 also needs view03 for the
+  // genre order. Meta is small and the Methods section quotes it, so it loads up front.
+  const [near, setNear] = useState<ReadonlySet<string>>(() => new Set())
+  const onNear = useCallback(
+    (id: string) => setNear((seen) => (seen.has(id) ? seen : new Set(seen).add(id))),
+    [],
+  )
+  const { v01: c01, v02: c02, v03: c03, v04: c04, v05: c05 } = copy.views
+  const v01 = useData('view01', near.has(c01.id))
+  const v02 = useData('view02', near.has(c02.id))
+  const v03 = useData('view03', near.has(c01.id) || near.has(c03.id))
+  const v04 = useData('view04', near.has(c04.id))
+  const v05 = useData('view05', near.has(c05.id))
   const meta = useData('meta')
 
   const genreColor = useMemo(
@@ -57,24 +67,28 @@ export function App() {
             copy={copy.views.v01}
             state={gateOn(v01, v03)}
             onEnter={onEnter}
+            onNear={onNear}
             chart={(data, mode, annotate) => <View01BudgetRevenue data={data} mode={mode} annotate={annotate} />}
           />
           <Section
             copy={copy.views.v02}
             state={v02}
             onEnter={onEnter}
+            onNear={onNear}
             chart={(data, mode, annotate) => <View02Ratings data={data} mode={mode} annotate={annotate} />}
           />
           <Section
             copy={copy.views.v03}
             state={v03}
             onEnter={onEnter}
+            onNear={onNear}
             chart={(data, mode, annotate) => <View03Genres data={data} mode={mode} annotate={annotate} />}
           />
           <Section
             copy={copy.views.v04}
             state={gateOn(v04, meta)}
             onEnter={onEnter}
+            onNear={onNear}
             chart={(data, mode, annotate) =>
               // The gate holds the chart until meta is ready; its caveats quote meta.
               meta.status === 'ready' && <View04Ranking data={data} meta={meta.data} mode={mode} annotate={annotate} />
@@ -85,6 +99,7 @@ export function App() {
             state={gateOn(v05, meta)}
             withToggle={false}
             onEnter={onEnter}
+            onNear={onNear}
             chart={(data, mode) =>
               // The floors and the CPI base year come from meta, so the gate waits for it.
               meta.status === 'ready' && <View05Success data={data} meta={meta.data} mode={mode} />
