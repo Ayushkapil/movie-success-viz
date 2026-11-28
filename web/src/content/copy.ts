@@ -57,6 +57,11 @@ export const copy = {
 
   nav: { label: 'Sections' },
 
+  legend: {
+    label: 'Emphasize genres',
+    reset: 'Show all evenly',
+  },
+
   views: {
     v01: {
       id: 'budget',
@@ -66,11 +71,41 @@ export const copy = {
       loaded: (d: View01Data) => `${number(d.count)} films loaded`,
       caption: (d: View01Data, mode: Mode) =>
         mode === 'honest'
-          ? `[Draft] Both axes start at zero. r² = ${decimal(d.stats.r_squared_nominal, 2)} across ${number(d.count)} films.`
-          : '[Draft] Both axes are cut to a narrow window. Points outside it are clipped, not removed.',
+          ? `[Draft] Every film, in ${d.cpi_base_year} dollars. r² = ${decimal(d.stats.r_squared_adjusted, 2)} across ${number(d.count)} films (${decimal(d.stats.r_squared_nominal, 2)} in nominal dollars).`
+          : '[Draft] Nominal dollars, both axes cut to a window of mid-budget hits. Points outside it are clipped, not removed.',
       table: 'Budget and worldwide revenue for every film in the chart',
-      xLabel: 'Budget (US$, nominal)',
-      yLabel: 'Revenue (US$, nominal)',
+      xLabel: (mode: Mode, baseYear: number) =>
+        mode === 'honest' ? `Budget (US$, ${baseYear} dollars)` : 'Budget (US$, nominal)',
+      yLabel: (mode: Mode, baseYear: number) =>
+        mode === 'honest' ? `Revenue (US$, ${baseYear} dollars)` : 'Revenue (US$, nominal)',
+      scale: {
+        label: 'Axis scale',
+        linear: 'Linear',
+        log: 'Log',
+        linearNote: '[Draft] Both axes start at zero.',
+        logNote: (d: View01Data) =>
+          `[Draft] Each gridline is ten times the one before, so the many small films spread out instead of piling up at zero. Every film is still drawn and the dashed line is still break-even. r² of the logs = ${decimal(d.stats.r_squared_loglog_adjusted, 2)}.`,
+      },
+      /** Step 2 annotation: what the misleading window leaves out. */
+      clipped: (outside: number, lostHidden: number, lostTotal: number) =>
+        `${number(outside)} films sit outside this window, including ${number(lostHidden)} of the ${number(lostTotal)} that lost money.`,
+      breakEven: (d: View01Data) => `Break-even. ${percent(d.stats.share_lost_money)} of films fall below it.`,
+      tooltip: {
+        dollars: (mode: Mode, baseYear: number) => (mode === 'honest' ? `${baseYear} dollars` : 'nominal'),
+        budget: 'Budget',
+        revenue: 'Revenue',
+        roi: 'Return on budget',
+      },
+      columns: {
+        title: 'Title',
+        year: 'Year',
+        genre: 'Primary genre',
+        budget: 'Budget (nominal)',
+        revenue: 'Revenue (nominal)',
+        budgetAdj: (baseYear: number) => `Budget (${baseYear} dollars)`,
+        revenueAdj: (baseYear: number) => `Revenue (${baseYear} dollars)`,
+        roi: 'Return on budget',
+      },
     },
     v02: {
       id: 'ratings',

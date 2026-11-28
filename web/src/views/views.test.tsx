@@ -34,6 +34,15 @@ describe('C3: identical marks in both modes', () => {
     expect(misleading).toEqual(sorted(data.films.map((f) => f.id)))
   })
 
+  it('view 01 keeps every film on the log scale and with the annotation on', () => {
+    const data = loadFixture('view01')
+    const [misleading, honestLog] = idsByMode((mode) => (
+      <View01Chart data={data} mode={mode} annotate scale={mode === 'honest' ? 'log' : 'linear'} {...dims} />
+    ))
+    expect(honestLog).toEqual(misleading)
+    expect(honestLog).toEqual(sorted(data.films.map((f) => f.id)))
+  })
+
   it('view 02 draws every bin in both modes', () => {
     const data = loadFixture('view02')
     const [misleading, honest] = idsByMode((mode) => <View02Chart data={data} mode={mode} {...dims} />)
