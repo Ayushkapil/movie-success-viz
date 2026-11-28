@@ -5,7 +5,7 @@
  * arguments below, never typed in. Text marked [Draft] is a Phase 2 placeholder; the
  * final narrative is written by the team in Phase 4.
  */
-import type { Mode, View03Rising } from '@/lib/encodings'
+import { type Mode, type View03Rising, type View04Summary } from '@/lib/encodings'
 import { decimal, number, percent } from '@/lib/format'
 import type { Meta, View01Data, View02Data, View03Data, View04Data, View05Data } from '@/types/data'
 
@@ -171,9 +171,37 @@ export const copy = {
       loaded: (d: View04Data) => `${number(d.films.length)} films loaded`,
       caption: (d: View04Data, mode: Mode) =>
         mode === 'honest'
-          ? `[Draft] Worldwide revenue in ${d.cpi_base_year} dollars (CPI-U). Lifetime grosses include re-releases.`
-          : '[Draft] Worldwide revenue in nominal dollars.',
+          ? `[Draft] Highest worldwide revenue in ${d.cpi_base_year} dollars. Arrows show the move from the nominal ranking.`
+          : '[Draft] Highest worldwide revenue in nominal dollars.',
       table: 'Worldwide revenue, nominal and inflation adjusted, with both ranks',
+      /** Required caveats (brief 3.4), shown under the chart in both modes. */
+      caveats: (m: Meta) =>
+        `Ranked within this dataset only: its latest release date is ${m.latest_release_date}, so later films are missing. Lifetime grosses include re-releases, so adjusting the whole total by the original release year's prices can overstate older films. Inflation: CPI-U (series ${m.cpi.series}, ${m.cpi.publisher}), ${m.cpi.base_year} dollars.`,
+      /** The same three caveats, shortened for a phone's sticky chart. */
+      caveatsShort: (m: Meta) =>
+        `This dataset only (latest release ${m.latest_release_date}). Grosses include re-releases, which can overstate older films. CPI-U, ${m.cpi.base_year} dollars.`,
+      /** Step 2 annotation: every film on the nominal list is recent. */
+      recent: (s: View04Summary, baseYear: number) =>
+        `All ${number(s.nominalYears.films)} films here were released between ${s.nominalYears.from} and ${s.nominalYears.to}. Nominal dollars ignore inflation: one dollar in ${s.oldest.year} bought what ${decimal(s.oldest.factor, 2)} dollars buy in ${baseYear}.`,
+      leaders: (s: View04Summary, baseYear: number) =>
+        s.nominalLeader.id === s.adjustedLeader.id
+          ? `${s.adjustedLeader.title} (${s.adjustedLeader.year}) tops both rankings.`
+          : `${s.adjustedLeader.title} (${s.adjustedLeader.year}) tops the ranking in ${baseYear} dollars. ${s.nominalLeader.title}, first in nominal dollars, is at rank ${number(s.nominalLeader.rank_adjusted)}.`,
+      /** Rank change from the nominal ranking: a short visible form and a spoken one. */
+      change: (delta: number) => (delta > 0 ? `up ${number(delta)}` : delta < 0 ? `down ${number(-delta)}` : 'no change'),
+      changeShort: (delta: number) => (delta > 0 ? `▲${number(delta)}` : delta < 0 ? `▼${number(-delta)}` : '='),
+      tooltip: {
+        nominal: (value: string, rank: number) => `${value} nominal, rank ${number(rank)}`,
+        adjusted: (value: string, rank: number, baseYear: number) => `${value} in ${baseYear} dollars, rank ${number(rank)}`,
+      },
+      columns: {
+        title: 'Title',
+        year: 'Year',
+        revenue: 'Revenue (nominal)',
+        revenueAdj: (baseYear: number) => `Revenue (${baseYear} dollars)`,
+        rankNominal: 'Nominal rank',
+        rankAdjusted: 'Adjusted rank',
+      },
     },
     v05: {
       id: 'success',

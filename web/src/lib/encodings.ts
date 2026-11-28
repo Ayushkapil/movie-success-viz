@@ -6,7 +6,7 @@
  */
 import { quantile } from 'd3-array'
 import { scaleLinear } from 'd3-scale'
-import type { View01Film, View02Data, View03Data, View05Film } from '@/types/data'
+import type { View01Film, View02Data, View03Data, View04Data, View04Film, View05Film } from '@/types/data'
 
 export type Mode = 'misleading' | 'honest'
 
@@ -348,6 +348,15 @@ export function view03Encoding(
 
 /** Bars shown at once (brief 3.4). The remaining rows stay rendered, below the fold. */
 export const VIEW04_VISIBLE_BARS = 15
+/** Shortest readable row. A phone's sticky chart is too short for 15 such rows, so it shows fewer. */
+export const VIEW04_MIN_ROW = 20
+const VIEW04_FEWEST_BARS = 5
+
+/** As many bars as fit at the minimum row height, capped at the brief's 15. */
+export function view04VisibleBars(height: number): number {
+  const fit = Math.floor(height / VIEW04_MIN_ROW)
+  return Math.max(VIEW04_FEWEST_BARS, Math.min(VIEW04_VISIBLE_BARS, fit))
+}
 
 export interface View04Encoding {
   metric: 'revenue' | 'revenue_adj'
@@ -361,13 +370,40 @@ export interface View04Encoding {
  * Both modes share one x domain (the largest value of either metric), so bars keep a
  * common scale and the switch shows real growth rather than a rescaled axis.
  */
-export function view04Encoding(mode: Mode, maxValue: number): View04Encoding {
+export function view04Encoding(mode: Mode, maxValue: number, height = Infinity): View04Encoding {
   const honest = mode === 'honest'
   return {
     metric: honest ? 'revenue_adj' : 'revenue',
     rankKey: honest ? 'rank_adjusted' : 'rank_nominal',
     x: { domain: [0, maxValue] },
-    visibleBars: VIEW04_VISIBLE_BARS,
+    visibleBars: view04VisibleBars(height),
+  }
+}
+
+export interface View04Summary {
+  nominalLeader: View04Film
+  adjustedLeader: View04Film
+  /** Release years spanned by the nominal top list the misleading chart shows. */
+  nominalYears: { from: number; to: number; films: number }
+  /** The oldest film in the data and how many base-year dollars one of its dollars is worth. */
+  oldest: { year: number; factor: number }
+}
+
+/** Everything the view 04 notes quote, read from the data so no film or year is typed into copy. */
+export function view04Summary(data: View04Data, visible = VIEW04_VISIBLE_BARS): View04Summary {
+  const byRank = (key: View04Encoding['rankKey']) => [...data.films].sort((a, b) => a[key] - b[key])
+  const nominal = byRank('rank_nominal')
+  const adjusted = byRank('rank_adjusted')
+  const shown = nominal.slice(0, visible)
+  const years = shown.map((f) => f.year)
+  // The CPI factor is the same for every film of one year, so any film with revenue gives it.
+  const oldest = [...data.films].filter((f) => f.revenue > 0).sort((a, b) => a.year - b.year)[0]
+  if (!nominal[0] || !adjusted[0] || !oldest) throw new Error('view 04 needs at least one film with revenue')
+  return {
+    nominalLeader: nominal[0],
+    adjustedLeader: adjusted[0],
+    nominalYears: { from: Math.min(...years), to: Math.max(...years), films: shown.length },
+    oldest: { year: oldest.year, factor: oldest.revenue_adj / oldest.revenue },
   }
 }
 

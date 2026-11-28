@@ -11,6 +11,10 @@ import {
   view02Encoding,
   view03Encoding,
   view04Encoding,
+  view04Summary,
+  view04VisibleBars,
+  VIEW04_MIN_ROW,
+  VIEW04_VISIBLE_BARS,
   view05Encoding,
   type Dims,
 } from './encodings'
@@ -191,6 +195,39 @@ describe('view 04 encoding', () => {
     expect(misleading.rankKey).toBe('rank_nominal')
     expect(honest.rankKey).toBe('rank_adjusted')
     expect(honest.x).toEqual(misleading.x)
+  })
+})
+
+describe('view 04 visible bars', () => {
+  it('shows the full list when there is room and fewer, never under five, when there is not', () => {
+    expect(view04VisibleBars(Infinity)).toBe(VIEW04_VISIBLE_BARS)
+    expect(view04VisibleBars(VIEW04_VISIBLE_BARS * VIEW04_MIN_ROW)).toBe(VIEW04_VISIBLE_BARS)
+    expect(view04VisibleBars(10 * VIEW04_MIN_ROW + 5)).toBe(10)
+    expect(view04VisibleBars(1)).toBe(5)
+  })
+})
+
+describe('view 04 summary', () => {
+  const data = loadFixture('view04')
+  const s = view04Summary(data)
+
+  it('reads both leaders from the ranks', () => {
+    expect(s.nominalLeader.rank_nominal).toBe(1)
+    expect(s.adjustedLeader.rank_adjusted).toBe(1)
+  })
+
+  it('spans the years of the visible nominal list', () => {
+    const shown = data.films.filter((f) => f.rank_nominal <= VIEW04_VISIBLE_BARS)
+    expect(s.nominalYears.films).toBe(shown.length)
+    for (const f of shown) {
+      expect(f.year).toBeGreaterThanOrEqual(s.nominalYears.from)
+      expect(f.year).toBeLessThanOrEqual(s.nominalYears.to)
+    }
+  })
+
+  it('takes the CPI factor from the oldest film', () => {
+    expect(s.oldest.year).toBe(Math.min(...data.films.map((f) => f.year)))
+    expect(s.oldest.factor).toBeGreaterThan(1)
   })
 })
 
