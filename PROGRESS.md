@@ -4,6 +4,80 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 4 (2026-11-28): Phase 3, the real views
+
+**Status:** All five views built, tested and committed. Desktop checked in the browser for
+every view. The phone-width (390) pass on views 04 and 05 and a final pass over all views
+at 1280 and 390 are still to do: the browser pane was hidden for the end of the session,
+and charts only mount when they scroll into view.
+
+### Completed
+
+- Data: inflation-adjusted r and r squared for view 01, and the CPI base year in its file.
+- View 01: real scatter with hover, genre emphasis and a log switch. Misleading mode hides
+  the flops; honest mode uses inflation-adjusted dollars.
+- View 02: rating histogram with mean, median and the middle band; misleading mode cuts
+  the baseline to a percentile window, and the annotation names what was cut.
+- View 03: genre small multiples with a count/share switch and a rising-genre annotation
+  chosen by a rule from the data.
+- View 04: ranking that reorders between nominal and adjusted with rank-change arrows,
+  year and value labels, caveats from `meta.json`, and a bar count fitted to the height.
+- View 05: explorer. Pick one of five definitions of success, set the top share and the
+  floors; the scatter (budget against rating) highlights passing films and a top-ten
+  list links to it on hover and focus. The readout gives the count, the cutoff and the
+  overlap of the five default definitions; a caveat on tiny budgets shows for return on
+  budget.
+- Tests: 39, all passing (encodings for every view, view 05 rules on the real fixtures,
+  and the same-marks test in both modes). `tsc -b` and `npm run build` pass.
+- A code review of view 05 led to four fixes: memoized hidden table and accent layer, no
+  re-render while the pointer stays on one film, no double screen-reader announcement
+  from the sliders, and no hardcoded "five" in the overlap copy.
+
+### Decisions
+
+- **View 01 misleading = hide the flops:** budgets from the 50th to the 99th percentile
+  (`VIEW01_BUDGET_WINDOW`) and revenue from the 75th to the 99th (`VIEW01_REVENUE_WINDOW`).
+  **Honest = inflation-adjusted dollars.**
+- **View 02 misleading window** is the 5th to 95th percentile of ratings (`view02Window`),
+  replacing the fixed 5 to 8 placeholder.
+- **View 05 return-on-budget floor** is the 10th percentile budget, computed live and
+  disclosed beside the slider and in the caveat. Rating uses the vote floor from
+  `meta.json`. The other three definitions have no floor.
+- **View 05 budget axis is log scale**, with decade ticks shared with view 01.
+- **View 05 drops genre color:** gray points with the passing films in the accent, so the
+  one color means one thing.
+- **View 04 on phones** shows fewer bars when the chart is short, rather than squeezing
+  15 rows.
+
+### Placeholders still in place
+
+- All step text, captions and the view 05 readout are marked `[Draft]` (26 strings). The
+  final narrative and the critique of each misleading version are the team's (Phase 4).
+
+### Notes for Phase 4
+
+- JS bundle is 511 KB (165 KB gzipped), over Vite's 500 KB warning. Phase 5 covers it.
+- Gone with the Wind and Bambi rank very high adjusted partly because their revenue
+  includes re-releases. View 04's caveats say so; the narrative should not lean on them.
+- View 05: Paranormal Activity leads return on budget at a $15K budget, and The Tiger
+  (about $5K, 17 votes) is the doubtful case; the 10th percentile floor removes both.
+- At the default settings far more films pass at least one definition than pass all
+  five; the overlap line quotes both from the data.
+- Visual checks need the browser pane visible; when it is hidden, no chart mounts.
+
+### Open questions for the team
+
+None.
+
+### Next step
+
+1. With the pane visible, check every view at 1280 and 390 wide (no horizontal scroll, no
+   overflow into the step cards, view 05 chart a usable height on a phone).
+2. Push the Phase 3 code commits (needs Ayush's go-ahead), then confirm the Vercel preview.
+3. Start Phase 4: the team writes the narrative and the critique of each misleading view.
+
+---
+
 ## Session 3 (2026-11-28): Phase 2, app skeleton
 
 **Status:** Phase 2 built and checked locally. Vercel preview deploy still to do (needs a
