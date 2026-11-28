@@ -13,6 +13,11 @@ export interface View01Stats {
   r_squared_nominal: number
   pearson_r_loglog: number
   r_squared_loglog: number
+  /** Same, on inflation-adjusted budget and revenue (what honest mode plots). */
+  pearson_r_adjusted: number
+  r_squared_adjusted: number
+  pearson_r_loglog_adjusted: number
+  r_squared_loglog_adjusted: number
   films_lost_money: number
   share_lost_money: number
 }

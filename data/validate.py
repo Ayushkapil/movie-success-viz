@@ -97,6 +97,10 @@ def main() -> None:
     assert len(set(films["id"])) == v1["count"], "view01 has duplicate ids"
     assert -1 <= v1["stats"]["pearson_r_nominal"] <= 1
     assert -1 <= v1["stats"]["pearson_r_loglog"] <= 1
+    assert -1 <= v1["stats"]["pearson_r_adjusted"] <= 1
+    assert -1 <= v1["stats"]["pearson_r_loglog_adjusted"] <= 1
+    lost_adjusted = sum(r < b for b, r in zip(films["budget_adj"], films["revenue_adj"]))
+    assert lost_adjusted == v1["stats"]["films_lost_money"], "inflation changed who lost money"
 
     # View 02: ratings histogram
     v2 = views["view02_ratings.json"]

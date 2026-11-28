@@ -346,6 +346,13 @@ def build_view01(fin: pd.DataFrame) -> dict:
     revenue = fin["revenue"].to_numpy(dtype=float)
     r_nominal = float(np.corrcoef(budget, revenue)[0, 1])
     r_log = float(np.corrcoef(np.log10(budget), np.log10(revenue))[0, 1])
+    # Honest mode plots inflation-adjusted dollars (films span decades), so it needs its
+    # own r. Budget and revenue share a release-year CPI factor, so who lost money does
+    # not change.
+    budget_adj = fin["budget_adj"].to_numpy(dtype=float)
+    revenue_adj = fin["revenue_adj"].to_numpy(dtype=float)
+    r_adjusted = float(np.corrcoef(budget_adj, revenue_adj)[0, 1])
+    r_log_adjusted = float(np.corrcoef(np.log10(budget_adj), np.log10(revenue_adj))[0, 1])
     lost_money = int((fin["revenue"] < fin["budget"]).sum())
     columns = ["id", "title", "year", "budget", "revenue", "budget_adj", "revenue_adj", "genre"]
     return {
@@ -356,6 +363,10 @@ def build_view01(fin: pd.DataFrame) -> dict:
             "r_squared_nominal": round(r_nominal**2, 4),
             "pearson_r_loglog": round(r_log, 4),
             "r_squared_loglog": round(r_log**2, 4),
+            "pearson_r_adjusted": round(r_adjusted, 4),
+            "r_squared_adjusted": round(r_adjusted**2, 4),
+            "pearson_r_loglog_adjusted": round(r_log_adjusted, 4),
+            "r_squared_loglog_adjusted": round(r_log_adjusted**2, 4),
             "films_lost_money": lost_money,
             "share_lost_money": round(lost_money / len(fin), 4),
         },
