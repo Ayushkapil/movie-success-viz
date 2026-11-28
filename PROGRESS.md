@@ -4,6 +4,75 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 3 (2026-11-28): Phase 2, app skeleton
+
+**Status:** Phase 2 built and checked locally. Vercel preview deploy still to do (needs a
+push and the Vercel import, both by Ayush).
+
+### Completed
+
+- Vite + React 19 + TypeScript 7 (strict, `noUncheckedIndexedAccess`) app in `web/`, with
+  Tailwind 4 tokens in `src/index.css`.
+- Data layer: typed decoders for all six files, columnar files rebuilt into rows, one
+  fetch per file per session.
+- `lib/encodings.ts`: pure encoding functions for all five views, honest and misleading.
+- Scroll engine: sticky chart, steps that activate at the viewport center, locked toggle
+  until the Explore step, mode badge, progress nav, Methods section from `meta.json`.
+- Five placeholder views, each with its real data, a minimal chart, a caption and loaded
+  count read from data, and a visually hidden data table.
+- Tests (22, all passing): decoders, formatters, palette, encodings, and a C3 test that
+  renders every view in both modes and checks the set of `data-mark-id` values is equal
+  and matches the data.
+- Checked in the browser at 1280 and 390 wide: all sections load, scrolling flips the mode
+  on step 3, the toggle unlocks on step 4, no console errors, no horizontal scroll.
+- `npm run build` passes (JS 470 KB, 152 KB gzipped).
+
+### Decisions
+
+- **Node 26 comes from Homebrew**, not nvm (nvm is not installed). Session 1's
+  `nvm install` advice was wrong for this machine; `.nvmrc` still documents the version.
+- **oxlint dropped** from the Vite template (not in the stack table). TypeScript 7 kept
+  from the template.
+- **Genre palette:** 8 hues validated with the dataviz palette checker against the
+  `#faf9f6` surface, plus gray for Other and for genres outside the top 8. Slots go to
+  view 03's genre order (decided by the data). Slots 3 to 5 are under 3:1 contrast, so
+  every chart that uses them carries labels or a table.
+- **Accent `#0f5c63`** for the toggle, active nav item and future annotations only.
+- `tsconfig.test.json` split off so tests get Node types and the app does not.
+- View 04 renders all 41 films and clips past 15, so no row appears or disappears when the
+  ranking changes.
+- View 05 shows no mode badge or toggle (it has one version).
+- Views that color by genre wait for view 03, so points never draw gray and then recolor.
+
+### Placeholders to replace in Phase 3
+
+- View 01 misleading window: the 25th to 75th percentile of budget and revenue
+  (`VIEW01_WINDOW_QUANTILES`). Needs a chosen, justified window.
+- View 02 misleading x range is 5 to 8 (`VIEW02_MISLEADING_X`).
+- All step text and captions marked `[Draft]` (final narrative is the team's, Phase 4).
+
+### Notes for Phase 3
+
+- In view 01 many films fall to gray (Adventure 409, Animation 145, Fantasy 138 and
+  others are outside the top 8). Decide whether the scatter needs genre color at all.
+- The palette passes only for adjacent pairs; with all 8 genres in one scatter, only the
+  first 3 slots stay distinct. Another reason to reconsider color in view 01.
+- View 03 honest panels show a sharp Documentary rise after 2000; worth checking before
+  it becomes a claim.
+- The Tiger: An Old Hunter's Tale caveat for view 05 (see Session 2).
+
+### Open questions for the team
+
+1. Aryan's GitHub username (his IU user is aryakath; GitHub needs his GitHub login).
+
+### Next step
+
+1. Push `main`, then import the repo in Vercel with Root Directory `web` and confirm the
+   preview URL loads.
+2. Start Phase 3: "Read PROJECT_BRIEF_FULL.md and PROGRESS.md, then do Phase 3."
+
+---
+
 ## Session 2 (2026-11-28): Phase 1, data pipeline
 
 **Status:** Phase 1 complete. Waiting for human confirmation before Phase 2.
@@ -78,8 +147,8 @@ Updated at the end of every session. Newest session first.
 1. A few low-budget rows still pass the $1,000 floor and look doubtful (for example The
    Tiger: An Old Hunter's Tale, 2015, budget $5,000, ROI about 2,217). The floor was
    confirmed at $1,000, so they stay; worth a caveat in View 05.
-2. Still open from Session 1: Aryan's GitHub username; Node upgrade via `nvm install`
-   before Phase 2.
+2. Still open from Session 1: Aryan's GitHub username; Node upgrade before Phase 2
+   (done in Session 3, via Homebrew).
 
 ### Next step
 
