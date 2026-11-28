@@ -4,6 +4,58 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 7 (2026-11-29): Phase 6, testing, docs and deploy
+
+**Status:** Phase 6 deliverables done locally. The site is live at
+https://movie-success-viz.vercel.app (unchanged code apart from new strings in `copy.ts`).
+`docs/NUMBERS.md` and `docs/METHODS.md` are drafts for the team to check. Acceptance (a
+teammate can clone, rebuild, run and deploy from the README alone) still needs a teammate to
+try it.
+
+### Completed
+
+- **Data contract test** (`web/src/types/data.test.ts`): every JSON file in
+  `web/public/data/` matches its type in `src/types/data.ts`, with no missing or extra
+  fields. With the existing encoding, formatter and same-marks tests: 3 files, 48 tests.
+- **Final checks:** `tsc -b` clean, Vitest 48 of 48, `npm run build` clean,
+  `validate.py` "All checks passed.", no em or en dashes in the repo's text, no console
+  output on the figure pages.
+- **Static figures** (`npm run figures`): `web/figures.html` draws one view at
+  1200 x 760 with a header, legend and source line; `web/scripts/export-figures.mjs`
+  drives headless Chrome to write 9 PNGs (3600 x 2280) and 7 standalone SVGs to
+  `docs/figures/`. No new dependency. The page is dev-only and not in `dist/`.
+- **Docs:** `docs/NUMBERS.md` (every figure on the site with its file and field, computed
+  by running the site's code), `docs/METHODS.md` (facts only, no critique), README
+  rewritten (live link, setup, data rebuild, run, figures, deploy, credits, license),
+  `web/README.md` and `FUTURE.md` updated.
+
+### Decisions
+
+- **No ESLint.** The brief asks for a lint step, but none was set up in earlier phases and
+  adding one means new dependencies. TypeScript strict is the static check for now; listed
+  in `FUTURE.md`.
+- **Figures use the site's own components** at a fixed size rather than a separate drawing
+  path, so they cannot drift from the site. View 04 is HTML, so PNG only.
+- **View 05 figure** uses the section's default rules (top 10% by revenue, 10th percentile
+  budget floor, minimum vote count).
+
+### For the team to review
+
+- `docs/NUMBERS.md` flags three inconsistencies: return on budget is a percent in view 01
+  and a multiple in view 05; view 04's step-2 note names different years depending on how
+  many bars fit; view 03's stacked maximum (3,259) exceeds the films-per-year peak (1,807)
+  because films with several genres count once per genre.
+- `docs/METHODS.md` section 9 lists five places the code differs from the brief.
+- The Session 5 copy review (`// TEAM REVIEW` lines) is still open.
+
+### Next step
+
+1. A teammate follows the README from a fresh clone.
+2. Team review of NUMBERS, METHODS and the copy; then write the critique and reflection.
+3. Manual Safari and Firefox check of the live site.
+
+---
+
 ## Session 6 (2026-11-29): Phase 5, polish
 
 **Status:** acceptance met on a local production build (`vite preview`). Desktop

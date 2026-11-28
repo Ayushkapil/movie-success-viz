@@ -9,15 +9,17 @@ Run from this folder. Node 26 (see `.nvmrc` in the repo root).
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # Vitest: encodings, palette, and the same-marks-in-both-modes check
+npm test           # Vitest: encodings, formatters, same marks in both modes, data contract
 npm run typecheck  # tsc -b over app, tests and config
 npm run build      # typecheck, then a production build in dist/
+npm run figures    # PNG and SVG of every view into ../docs/figures (needs Chrome)
 ```
 
 ## Layout
 
 - `public/data/`: the pipeline outputs (committed; regenerate with `data/build.py`).
-- `src/types/data.ts`: one type per data file.
+- `src/types/data.ts`: one type per data file. `data.test.ts` checks each JSON file
+  against its type: every field, no extra ones, right types.
 - `src/lib/useData.ts`: fetches and decodes a data file once, cached per session.
 - `src/lib/encodings.ts`: pure functions from (mode, size, data summary) to scales and
   layout. The only place honest and misleading differ. Never filters rows.
@@ -25,6 +27,8 @@ npm run build      # typecheck, then a production build in dist/
 - `src/content/copy.ts`: every user-facing string. Numbers come from the data.
 - `src/components/`: page shell and the scroll engine (`Section`, `ScrollStep`,
   `ModeToggle`).
+- `figures.html`, `src/figures/` and `scripts/export-figures.mjs`: the static figure export.
+  Dev server only; not in the production build.
 - `src/views/`: one file per view. Each exports a sized `ViewNChart` (used by the tests)
   and a responsive `ViewN({ data, mode })`.
 

@@ -1,27 +1,31 @@
 # What Really Predicts a Movie's Success?
 
-A scrollytelling explorable that lets readers toggle between misleading charts of movie
-box-office data and honest redesigns of the same data, then asks what "success" even means.
+A scrollytelling explorable about movie budgets, revenue, ratings and genres. Each of the
+first four charts appears first as it is usually published, then as an honest redesign of
+the same data, and readers can toggle between the two. The fifth view asks what "success"
+even means and lets readers set the rule themselves.
+
+**Live site: https://movie-success-viz.vercel.app**
 
 Data Visualization course project, Indiana University (Luddy School), by
 **Ayush Kapileshwar** and **Aryan Kathale**.
 
-Live site: not deployed yet.
-
 The full spec is in [`PROJECT_BRIEF_FULL.md`](PROJECT_BRIEF_FULL.md). Session-by-session
-status is in [`PROGRESS.md`](PROGRESS.md).
+status is in [`PROGRESS.md`](PROGRESS.md). Ideas left out of scope are in
+[`FUTURE.md`](FUTURE.md).
 
 ## Repository layout
 
 ```
-data/          Python pipeline (raw inputs in data/raw/, not committed)
-web/           Vite + React site; pipeline outputs live in web/public/data/
-docs/          Methods, cited numbers, and static figures for the report
+data/          Python pipeline (raw inputs go in data/raw/, not committed)
+web/           Vite + React site; the pipeline's JSON output is committed in web/public/data/
+docs/          METHODS.md, NUMBERS.md, and static figures for the report and poster
 ```
 
-## Setup
+## 1. Set up
 
-Requirements: Node (version in `.nvmrc`, use `nvm use`), Python 3.11+, git.
+Requirements: Node 26 (pinned in `.nvmrc`), Python 3.11 or newer, git. Google Chrome is
+needed only to export the static figures.
 
 ```bash
 git clone https://github.com/Ayushkapil/movie-success-viz.git
@@ -29,16 +33,79 @@ cd movie-success-viz
 nvm install
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r data/requirements.txt
+cd web && npm ci && cd ..
 ```
 
-Then place `movies_metadata.csv` from
-[The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
-in `data/raw/`.
+## 2. Rebuild the data (optional)
 
-Instructions for rebuilding the data, running the site, and deploying are added as each
-phase lands.
+The site's JSON files are committed, so you can skip this step to run the site as is.
+
+1. Download `movies_metadata.csv` from
+   [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
+   (free Kaggle account) and put it in `data/raw/`.
+2. From the repo root, with the virtual environment active:
+
+   ```bash
+   python data/build.py && python data/validate.py
+   ```
+
+`build.py` writes the JSON files to `web/public/data/` and prints the row count after each
+cleaning step. On the first run it downloads CPI-U from the BLS public API (no key needed)
+and caches it as `data/raw/cpi_u.csv`. Later runs work offline. `validate.py` should end with
+`All checks passed.` Pipeline details are in [`data/README.md`](data/README.md) and
+[`docs/METHODS.md`](docs/METHODS.md).
+
+If the rebuilt numbers differ from the committed ones, the figures in
+[`docs/NUMBERS.md`](docs/NUMBERS.md) and [`docs/figures/`](docs/figures/) need refreshing
+too (step 4).
+
+## 3. Run the site locally
+
+```bash
+cd web
+npm run dev          # http://localhost:5173
+```
+
+Checks to run before pushing, all from `web/`:
+
+```bash
+npm run typecheck    # TypeScript, strict, over the app, tests and config
+npm test             # Vitest: encodings, formatters, same marks in both modes, data contract
+npm run build        # typecheck, then a production build in web/dist/
+```
+
+## 4. Export the static figures
+
+```bash
+cd web
+npm run figures
+```
+
+This writes every view to [`docs/figures/`](docs/figures/) in about 15 seconds: a PNG
+(3600 x 2280 px) of each chart in both versions, and a standalone SVG of each chart drawn
+in SVG. View 04 is HTML, so it has PNG only. The script starts its own Vite server and
+uses headless Chrome. If Chrome is not at the default macOS path, set `CHROME_PATH`.
+
+## 5. Deploy
+
+The site is on Vercel (project `movie-success-viz`). Every push to `main` deploys to
+production. Pushes to other branches get a preview URL.
+
+To set up a new Vercel project from scratch:
+
+1. In Vercel, choose Add New, then Project, and import this GitHub repository.
+2. Set **Root Directory** to `web`. Vercel detects Vite (build `npm run build`, output
+   `dist`). No environment variables are needed.
+3. Deploy.
+
+Vercel blocks a deployment when the commit's author email is not linked to a GitHub
+account with access to the project. If a push does not deploy, check `git config
+user.email` against the emails on your GitHub account.
 
 ## Data and license
 
-The Movies Dataset by Rounak Banik on Kaggle, released under CC0. Inflation adjustment uses
-the US BLS CPI-U (series `CUUR0000SA0`).
+- Film data: [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
+  by Rounak Banik on Kaggle, released under CC0 (public domain). It is a snapshot of TMDB
+  metadata, so budgets and revenues are self-reported and the catalogue ends in 2017.
+- Inflation: US Bureau of Labor Statistics CPI-U, series `CUUR0000SA0` (US government
+  work, public domain), annual averages, base year 2024.
