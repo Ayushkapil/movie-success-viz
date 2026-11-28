@@ -3,6 +3,9 @@ import { loadFixture } from '@/test/loadFixture'
 import {
   summarizeView01,
   summarizeView03,
+  VIEW03_COLUMNS,
+  VIEW03_TREND_YEARS,
+  view03Rising,
   view01Encoding,
   view02Distortion,
   view02Encoding,
@@ -12,7 +15,7 @@ import {
   type Dims,
 } from './encodings'
 import { currencyCompact, decimal, number, percent } from './format'
-import { GENRE_SLOTS, makeGenreColor, OTHER_GRAY } from './theme'
+import { GENRE_SLOTS, makeGenreColor, OTHER_GENRE, OTHER_GRAY } from './theme'
 import { columnsToRows } from './useData'
 
 const dims: Dims = { width: 800, height: 500 }
@@ -149,6 +152,33 @@ describe('view 03 encoding', () => {
 
   it('uses the same year range in both modes', () => {
     expect(view03Encoding('honest', dims, s).x).toEqual(view03Encoding('misleading', dims, s).x)
+  })
+
+  it('share measure shares one y scale up to the largest share', () => {
+    const e = view03Encoding('honest', dims, s, 'share')
+    expect(e.y.domain).toEqual([0, s.maxGenreShare])
+    expect(s.maxGenreShare).toBeLessThanOrEqual(1)
+  })
+
+  it('keeps every panel inside the chart, with axis labels only on the outer edges', () => {
+    const e = view03Encoding('honest', dims, s)
+    for (const p of e.panels) {
+      expect(p.x).toBeGreaterThanOrEqual(0)
+      expect(p.x + p.width).toBeLessThanOrEqual(dims.width)
+      expect(p.y + p.height).toBeLessThanOrEqual(dims.height)
+    }
+    expect(e.panels.filter((p) => p.leftEdge)).toHaveLength(Math.ceil(s.genres.length / VIEW03_COLUMNS))
+    expect(e.panels.filter((p) => p.bottomEdge)).toHaveLength(VIEW03_COLUMNS)
+  })
+
+  it('picks the annotated genre by the largest rise in share, never Other', () => {
+    const data = loadFixture('view03')
+    const r = view03Rising(data, OTHER_GENRE)
+    expect(r.genre).not.toBe(OTHER_GENRE)
+    expect(r.late.share).toBeGreaterThan(r.early.share)
+    expect(r.early.from).toBe(data.year_first)
+    expect(r.late.to).toBe(data.year_last)
+    expect(r.late.from - r.early.from).toBe(data.year_last - data.year_first - VIEW03_TREND_YEARS + 1)
   })
 })
 

@@ -213,14 +213,18 @@ export interface View03Summary {
   maxStackTotal: number
   /** Largest single genre count in any year. */
   maxGenreCount: number
+  /** Largest single genre share of a year's genre labels. */
+  maxGenreShare: number
 }
 
 export function summarizeView03(data: View03Data): View03Summary {
   const totals = new Map<number, number>()
   let maxGenreCount = 0
+  let maxGenreShare = 0
   for (const row of data.rows) {
     totals.set(row.year, (totals.get(row.year) ?? 0) + row.count)
     maxGenreCount = Math.max(maxGenreCount, row.count)
+    maxGenreShare = Math.max(maxGenreShare, row.share_of_year)
   }
   return {
     genres: data.genres,
@@ -228,8 +232,49 @@ export function summarizeView03(data: View03Data): View03Summary {
     yearLast: data.year_last,
     maxStackTotal: Math.max(...totals.values()),
     maxGenreCount,
+    maxGenreShare,
   }
 }
+
+/** Years averaged at each end of the range when comparing a genre's early and late share. */
+export const VIEW03_TREND_YEARS = 10
+
+export interface View03Rising {
+  genre: string
+  early: { from: number; to: number; share: number }
+  late: { from: number; to: number; share: number }
+}
+
+/**
+ * The annotated genre, chosen by rule: the largest rise in mean share of genre labels
+ * between the first and last VIEW03_TREND_YEARS years. "Other" is a bucket, not a
+ * genre, so it never qualifies. A year missing for a genre counts as a share of 0.
+ */
+export function view03Rising(data: View03Data, otherGenre: string): View03Rising {
+  const early = { from: data.year_first, to: data.year_first + VIEW03_TREND_YEARS - 1 }
+  const late = { from: data.year_last - VIEW03_TREND_YEARS + 1, to: data.year_last }
+  const meanShare = (genre: string, { from, to }: { from: number; to: number }) =>
+    data.rows
+      .filter((r) => r.genre === genre && r.year >= from && r.year <= to)
+      .reduce((sum, r) => sum + r.share_of_year, 0) /
+    (to - from + 1)
+  let best: View03Rising | undefined
+  for (const genre of data.genres) {
+    if (genre === otherGenre) continue
+    const candidate = {
+      genre,
+      early: { ...early, share: meanShare(genre, early) },
+      late: { ...late, share: meanShare(genre, late) },
+    }
+    const rise = (c: View03Rising) => c.late.share - c.early.share
+    if (!best || rise(candidate) > rise(best)) best = candidate
+  }
+  if (!best) throw new Error('view03Rising needs at least one genre besides Other')
+  return best
+}
+
+/** What honest mode's panels plot. Misleading mode always stacks raw counts. */
+export type View03Measure = 'count' | 'share'
 
 export interface Panel {
   /** null for the single stacked panel. */
@@ -238,47 +283,65 @@ export interface Panel {
   y: number
   width: number
   height: number
+  /** The panel draws y tick labels (first column) and x tick labels (nothing below it). */
+  leftEdge: boolean
+  bottomEdge: boolean
 }
 
 export interface View03Encoding {
   layout: 'stacked' | 'multiples'
+  measure: View03Measure
   panels: Panel[]
   /** Scales are relative to each panel. */
   x: { domain: [number, number] }
   y: { domain: [number, number] }
 }
 
-const PANEL_GAP = { x: 16, y: 28 }
-const PANEL_MARGIN: Margin = { top: 20, right: 8, bottom: 24, left: 40 }
+/** Small multiples: one gutter for the shared axes, small gaps between panels. */
+export const VIEW03_COLUMNS = 3
+const MULTIPLES_GUTTER: Margin = { top: 18, right: 8, bottom: 22, left: 44 }
+const PANEL_GAP = { x: 12, y: 26 }
 
-export function view03Encoding(mode: Mode, dims: Dims, s: View03Summary): View03Encoding {
+export function view03Encoding(
+  mode: Mode,
+  dims: Dims,
+  s: View03Summary,
+  measure: View03Measure = 'count',
+): View03Encoding {
   const x = { domain: [s.yearFirst, s.yearLast] as [number, number] }
   if (mode === 'misleading') {
     const size = inner(dims, CHART_MARGIN)
     return {
       layout: 'stacked',
-      panels: [{ genre: null, x: CHART_MARGIN.left, y: CHART_MARGIN.top, ...size }],
+      measure: 'count',
+      panels: [
+        { genre: null, x: CHART_MARGIN.left, y: CHART_MARGIN.top, ...size, leftEdge: true, bottomEdge: true },
+      ],
       x,
       y: { domain: [0, s.maxStackTotal] },
     }
   }
-  const columns = dims.width >= 640 ? 3 : 2
+  const columns = VIEW03_COLUMNS
   const rows = Math.ceil(s.genres.length / columns)
-  const cellWidth = (dims.width - PANEL_GAP.x * (columns - 1)) / columns
-  const cellHeight = (dims.height - PANEL_GAP.y * (rows - 1)) / rows
+  const area = inner(dims, MULTIPLES_GUTTER)
+  const width = Math.max(0, (area.width - PANEL_GAP.x * (columns - 1)) / columns)
+  const height = Math.max(0, (area.height - PANEL_GAP.y * (rows - 1)) / rows)
   const panels = s.genres.map((genre, i) => {
     const col = i % columns
     const row = Math.floor(i / columns)
     return {
       genre,
-      x: col * (cellWidth + PANEL_GAP.x) + PANEL_MARGIN.left,
-      y: row * (cellHeight + PANEL_GAP.y) + PANEL_MARGIN.top,
-      width: Math.max(0, cellWidth - PANEL_MARGIN.left - PANEL_MARGIN.right),
-      height: Math.max(0, cellHeight - PANEL_MARGIN.top - PANEL_MARGIN.bottom),
+      x: MULTIPLES_GUTTER.left + col * (width + PANEL_GAP.x),
+      y: MULTIPLES_GUTTER.top + row * (height + PANEL_GAP.y),
+      width,
+      height,
+      leftEdge: col === 0,
+      bottomEdge: i + columns >= s.genres.length,
     }
   })
-  // Shared y scale across panels by default (brief 3.3).
-  return { layout: 'multiples', panels, x, y: { domain: [0, s.maxGenreCount] } }
+  // One y scale shared by every panel (brief 3.3).
+  const yMax = measure === 'share' ? s.maxGenreShare : s.maxGenreCount
+  return { layout: 'multiples', measure, panels, x, y: { domain: [0, yMax] } }
 }
 
 // View 04: nominal vs adjusted ranking

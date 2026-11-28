@@ -5,7 +5,7 @@
  * arguments below, never typed in. Text marked [Draft] is a Phase 2 placeholder; the
  * final narrative is written by the team in Phase 4.
  */
-import type { Mode } from '@/lib/encodings'
+import type { Mode, View03Rising } from '@/lib/encodings'
 import { decimal, number, percent } from '@/lib/format'
 import type { Meta, View01Data, View02Data, View03Data, View04Data, View05Data } from '@/types/data'
 
@@ -144,9 +144,24 @@ export const copy = {
       caption: (_d: View03Data, mode: Mode) =>
         mode === 'honest'
           ? '[Draft] One panel per genre on a shared y scale, ordered by total count. Multi-genre films count in each of their genres.'
-          : '[Draft] Stacked areas: every band sits on top of the ones below it.',
-      table: 'Films per genre per year',
+          : '[Draft] Stacked areas: every band sits on top of the ones below it. Multi-genre films count in each of their genres.',
+      table: "Films per genre per year, and each genre's share of that year's genre labels",
       yLabel: 'Films',
+      measure: {
+        label: 'Measure',
+        count: 'Films',
+        share: 'Share',
+        countNote: '[Draft] Raw counts. Total output grew over time, so most genres rise.',
+        shareNote: "[Draft] Share of each year's genre labels, so the growth in total output is factored out.",
+      },
+      /** Step 2 annotation: the genre picked by view03Rising, with its early and late share. */
+      rising: (r: View03Rising) =>
+        `${r.genre} went from ${percent(r.early.share)} of genre labels in ${r.early.from} to ${r.early.to} to ${percent(r.late.share)} in ${r.late.from} to ${r.late.to}.`,
+      risingHedge: '[Draft] Part of that may be the catalogue: TMDB may list recent films in this genre more fully than old ones.',
+      tooltip: (genre: string, year: number, count: number, share: number) =>
+        `${genre}, ${year}: ${number(count)} films (${percent(share)} of genre labels)`,
+      stackTooltip: (year: number) => `${year}, films per genre`,
+      columns: { year: 'Year', genre: 'Genre', films: 'Films', share: 'Share of year' },
     },
     v04: {
       id: 'ranking',
