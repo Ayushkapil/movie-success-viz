@@ -12,6 +12,8 @@ export interface SectionCopy<T> {
   id: string
   kicker: string
   title: string
+  /** One sentence on why the question matters, under the title. */
+  why: string
   steps: StepCopy[]
   loaded: (data: T) => string
   caption: (data: T, mode: Mode) => string
@@ -78,6 +80,7 @@ export function Section<T>({
         <h2 id={`${id}-title`} className="mt-1 text-3xl leading-tight font-semibold sm:text-4xl">
           {copy.title}
         </h2>
+        <p className="mt-3 text-lg text-ink-2">{copy.why}</p>
       </header>
 
       <div className="mx-auto flex max-w-6xl flex-col px-4 lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12">

@@ -1,9 +1,25 @@
 import { useInView } from 'framer-motion'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { copy } from '@/content/copy'
 import { number } from '@/lib/format'
 import type { Meta } from '@/types/data'
 import { Prose } from './Layout'
+
+function Heading({ children }: { children: ReactNode }) {
+  return <h3 className="mt-10 text-xl font-semibold">{children}</h3>
+}
+
+function List({ items }: { items: ReactNode[] }) {
+  return <ul className="mt-3 list-disc space-y-2 pl-5">{items}</ul>
+}
+
+function Link({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a className="text-accent underline" href={href}>
+      {children}
+    </a>
+  )
+}
 
 /** Closing methods, caveats, sources and credits. Every figure is read from meta.json. */
 export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) => void }) {
@@ -20,17 +36,12 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
         <h2 id={`${t.id}-title`} className="text-3xl font-semibold">
           {t.title}
         </h2>
-        <p className="mt-6">
-          {t.dataset(meta)}{' '}
-          <a className="text-accent underline" href={meta.dataset.source}>
-            {meta.dataset.source}
-          </a>
-        </p>
-        <p className="mt-4">{t.filmSets(meta)}</p>
-        <p className="mt-4">{t.cpi(meta)}</p>
-        <p className="mt-4">{t.ratingsRule(meta)}</p>
 
-        <table className="tabular mt-8 w-full text-left text-sm">
+        <Heading>{t.dataTitle}</Heading>
+        <p className="mt-3">{t.dataset(meta)}</p>
+        <p className="mt-3">{t.filmSets(meta)}</p>
+
+        <table className="tabular mt-6 w-full text-left text-sm">
           <caption className="mb-2 text-left font-semibold">{t.stepsCaption}</caption>
           <thead className="border-b border-rule text-ink-2">
             <tr>
@@ -54,18 +65,46 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
 
         {meta.excluded_films.length > 0 && (
           <>
-            <h3 className="mt-8 font-semibold">{t.excludedTitle}</h3>
-            <ul className="mt-2 list-disc pl-5">
-              {meta.excluded_films.map((film) => (
+            <h4 className="mt-6 font-semibold">{t.excludedTitle}</h4>
+            <List
+              items={meta.excluded_films.map((film) => (
                 <li key={film.id}>
                   {film.title} ({film.year}): {film.reason}
                 </li>
               ))}
-            </ul>
+            />
           </>
         )}
 
-        <p className="tabular mt-10 text-sm text-ink-3">{t.credits(meta)}</p>
+        <Heading>{t.rulesTitle}</Heading>
+        <List items={t.rules(meta).map((rule) => <li key={rule}>{rule}</li>)} />
+
+        <Heading>{t.caveatsTitle}</Heading>
+        <List items={t.caveats(meta).map((caveat) => <li key={caveat}>{caveat}</li>)} />
+
+        <Heading>{t.referencesTitle}</Heading>
+        <List
+          items={t.references.map((ref) => (
+            <li key={ref.name}>
+              {ref.url ? <Link href={ref.url}>{ref.name}</Link> : ref.name}, {ref.publisher}: {ref.note}.
+            </li>
+          ))}
+        />
+
+        <Heading>{t.otherSourcesTitle}</Heading>
+        <List
+          items={[
+            <li key="dataset">
+              <Link href={meta.dataset.source}>{t.datasetSource(meta)}</Link>
+            </li>,
+            <li key="cpi">
+              <Link href={t.cpiUrl}>{t.cpiSource(meta)}</Link>
+            </li>,
+          ]}
+        />
+
+        <Heading>{t.creditsTitle}</Heading>
+        <p className="tabular mt-3 text-ink-2">{t.credits(meta)}</p>
       </Prose>
     </section>
   )

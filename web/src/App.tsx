@@ -1,5 +1,6 @@
 import { MotionConfig } from 'framer-motion'
 import { useCallback, useMemo, useState } from 'react'
+import { Conclusion } from '@/components/Conclusion'
 import { Hero } from '@/components/Hero'
 import { Layout } from '@/components/Layout'
 import { Loaded } from '@/components/Loaded'
@@ -17,6 +18,7 @@ import { View05Success } from '@/views/View05Success'
 
 const navItems: NavItem[] = [
   ...Object.values(copy.views).map((v) => ({ id: v.id, label: `${v.kicker} ${v.title}`, short: v.kicker })),
+  { id: copy.conclusion.id, label: copy.conclusion.title, short: copy.conclusion.navLabel },
   { id: copy.methods.id, label: copy.methods.title, short: copy.methods.navLabel },
 ]
 
@@ -88,6 +90,7 @@ export function App() {
               meta.status === 'ready' && <View05Success data={data} meta={meta.data} mode={mode} />
             }
           />
+          <Conclusion onEnter={onEnter} />
           <Loaded state={meta}>{(data) => <Methods meta={data} onEnter={onEnter} />}</Loaded>
         </Layout>
       </GenreListContext.Provider>
