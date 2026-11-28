@@ -71,9 +71,12 @@ export function App() {
           />
           <Section
             copy={copy.views.v04}
-            state={v04}
+            state={gateOn(v04, meta)}
             onEnter={onEnter}
-            chart={(data, mode) => <View04Ranking data={data} mode={mode} />}
+            chart={(data, mode, annotate) =>
+              // The gate holds the chart until meta is ready; its caveats quote meta.
+              meta.status === 'ready' && <View04Ranking data={data} meta={meta.data} mode={mode} annotate={annotate} />
+            }
           />
           <Section
             copy={copy.views.v05}
