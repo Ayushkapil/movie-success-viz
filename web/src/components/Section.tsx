@@ -81,7 +81,7 @@ export function Section<T>({
       </header>
 
       <div className="mx-auto flex max-w-6xl flex-col px-4 lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12">
-        <div className="sticky top-0 z-0 flex h-[62vh] flex-col gap-2 bg-surface py-3 lg:order-2 lg:top-[6vh] lg:h-[88vh] lg:self-start">
+        <div className="sticky top-0 z-20 flex h-[62vh] lg:z-0 flex-col gap-2 bg-surface py-3 lg:order-2 lg:top-[6vh] lg:h-[88vh] lg:self-start">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {withToggle && (
               <>
@@ -101,6 +101,7 @@ export function Section<T>({
           )}
         </div>
 
+        {/* On a phone the chart sits above the steps, so a card slides under it instead of covering the axes. */}
         <div className="relative z-10 lg:order-1">
           {steps.map((step, index) => (
             <ScrollStep key={step.heading} step={step} index={index} active={index === active} onActive={onActive} />
