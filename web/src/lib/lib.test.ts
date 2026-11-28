@@ -15,7 +15,15 @@ import {
   view04VisibleBars,
   VIEW04_MIN_ROW,
   VIEW04_VISIBLE_BARS,
+  decadeTicks,
+  VIEW05_DEFAULT_TOP,
+  view05BudgetFloor,
+  view05DefaultRules,
   view05Encoding,
+  view05Overlap,
+  view05Status,
+  view05Success,
+  view05TinyBudgets,
   type Dims,
 } from './encodings'
 import { currencyCompact, decimal, number, percent } from './format'
@@ -232,9 +240,66 @@ describe('view 04 summary', () => {
 })
 
 describe('view 05 encoding', () => {
-  it('uses a zero-based budget axis and a 0 to 10 rating axis', () => {
-    const e = view05Encoding(dims, [{ budget: 10 }, { budget: 40 }])
-    expect(e.x.domain).toEqual([0, 40])
+  it('puts budget on whole decades and rating on 0 to 10', () => {
+    const e = view05Encoding(dims, [{ budget: 2_500 }, { budget: 380_000_000 }])
+    expect(e.x.domain).toEqual([1_000, 1_000_000_000])
     expect(e.y.domain).toEqual([0, 10])
+  })
+
+  it('thins decade ticks when space is short', () => {
+    expect(decadeTicks([1_000, 1_000_000_000], 600)).toHaveLength(7)
+    expect(decadeTicks([1_000, 1_000_000_000], 200)).toEqual([1_000, 100_000, 10_000_000, 1_000_000_000])
+  })
+})
+
+describe('view 05 success rules', () => {
+  const { films } = loadFixture('view05')
+  const minVotes = loadFixture('meta').thresholds.min_vote_count
+  const defaults = view05DefaultRules(films, minVotes)
+
+  it('takes the ROI floor from the budget percentile', () => {
+    const floor = view05BudgetFloor(films, 0.1)
+    const under = films.filter((f) => f.budget < floor).length
+    expect(under / films.length).toBeLessThanOrEqual(0.1)
+    expect(view05BudgetFloor(films, 0)).toBe(Math.min(...films.map((f) => f.budget)))
+  })
+
+  it('keeps the top share of eligible films, ties included', () => {
+    for (const rules of defaults) {
+      const r = view05Success(films, rules)
+      expect(r.ids.size).toBeGreaterThanOrEqual(Math.ceil(VIEW05_DEFAULT_TOP * r.eligible))
+      expect(r.ranked.every((f) => f[rules.metric] >= r.cutoff)).toBe(true)
+      for (let i = 1; i < r.ranked.length; i += 1) {
+        expect(r.ranked[i - 1]![rules.metric]).toBeGreaterThanOrEqual(r.ranked[i]![rules.metric])
+      }
+    }
+  })
+
+  it('applies the budget floor to ROI and the vote floor to rating only', () => {
+    const [revenue, , , roi, rating] = defaults
+    expect(view05Success(films, revenue!).eligible).toBe(films.length)
+    expect(view05Success(films, roi!).eligible).toBe(films.filter((f) => f.budget >= roi!.minBudget).length)
+    expect(view05Success(films, rating!).eligible).toBe(films.filter((f) => f.vote_count >= minVotes).length)
+    const tiny = films.find((f) => f.budget < roi!.minBudget)!
+    expect(view05Status(tiny, roi!, 0)).toBe('budget')
+    expect(view05Status(tiny, revenue!, 0)).toBe('successful')
+  })
+
+  it('counts far fewer films under all five definitions than under any one', () => {
+    const o = view05Overlap(films, minVotes)
+    const sets = defaults.map((rules) => view05Success(films, rules).ids)
+    expect(o.any).toBe(new Set(sets.flatMap((s) => [...s])).size)
+    expect(o.all).toBe([...sets[0]!].filter((id) => sets.every((s) => s.has(id))).length)
+    expect(o.all).toBeLessThan(o.any)
+  })
+
+  it('names what the ROI floor leaves out', () => {
+    const floor = defaults[3]!.minBudget
+    const tiny = view05TinyBudgets(films, floor, minVotes)
+    const under = films.filter((f) => f.budget < floor)
+    expect(tiny.excluded).toBe(under.length)
+    expect(tiny.leader?.roi).toBe(Math.max(...under.map((f) => f.roi)))
+    expect(tiny.doubtful?.vote_count).toBeLessThan(minVotes)
+    expect(view05TinyBudgets(films, 0, minVotes)).toEqual({ excluded: 0, leader: undefined, doubtful: undefined })
   })
 })

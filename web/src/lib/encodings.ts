@@ -409,18 +409,133 @@ export function view04Summary(data: View04Data, visible = VIEW04_VISIBLE_BARS): 
 
 // View 05: user-defined success (no misleading mode)
 
+/** The five definitions of success the reader can pick from (brief 3.5). */
+export type View05Metric = 'revenue' | 'revenue_adj' | 'profit' | 'roi' | 'vote_average'
+export const VIEW05_METRICS: readonly View05Metric[] = ['revenue', 'revenue_adj', 'profit', 'roi', 'vote_average']
+
+/** Default bar: the top 10% of eligible films under the chosen metric. */
+export const VIEW05_DEFAULT_TOP = 0.1
+/** Default ROI floor: the 10th percentile budget, so ROI on tiny budgets cannot dominate. */
+export const VIEW05_DEFAULT_BUDGET_PERCENTILE = 0.1
+/** Slider bounds. Control ranges only; every default comes from data or meta. */
+export const VIEW05_TOP_RANGE: [number, number] = [0.01, 0.5]
+export const VIEW05_BUDGET_PERCENTILE_RANGE: [number, number] = [0, 0.5]
+export const VIEW05_VOTES_RANGE: [number, number] = [0, 1000]
+/** Length of the ranked list beside the scatter. */
+export const VIEW05_LIST_LENGTH = 10
+
+export interface View05Rules {
+  metric: View05Metric
+  /** Share of eligible films that count as successful, 0 to 1. */
+  top: number
+  /** ROI only: films below this budget are not eligible. */
+  minBudget: number
+  /** Rating only: films with fewer votes are not eligible. */
+  minVotes: number
+}
+
+/** Budget at a percentile of all films' budgets: the disclosed ROI floor. */
+export function view05BudgetFloor(films: readonly Pick<View05Film, 'budget'>[], percentile: number): number {
+  return quantile(films, percentile, (f) => f.budget) ?? 0
+}
+
+export type View05Status = 'successful' | 'below' | 'budget' | 'votes'
+
+/** The floor a film falls under for this metric, if any. */
+function view05Excluded(film: View05Film, rules: View05Rules): 'budget' | 'votes' | null {
+  if (rules.metric === 'roi' && film.budget < rules.minBudget) return 'budget'
+  if (rules.metric === 'vote_average' && film.vote_count < rules.minVotes) return 'votes'
+  return null
+}
+
+/** Why a film does or does not count under the rules. */
+export function view05Status(film: View05Film, rules: View05Rules, cutoff: number): View05Status {
+  return view05Excluded(film, rules) ?? (film[rules.metric] >= cutoff ? 'successful' : 'below')
+}
+
+export interface View05Result {
+  /** Films the metric applies to under the floors. */
+  eligible: number
+  /** Value of the last film inside the top share; ties at the cutoff all count. */
+  cutoff: number
+  ids: Set<number>
+  /** Successful films, best first (ties by title). */
+  ranked: View05Film[]
+}
+
+/**
+ * The successful set: rank eligible films by the metric and keep the top share, rounded
+ * up so at least one film passes. Never changes or drops rows; it only selects ids.
+ */
+export function view05Success(films: readonly View05Film[], rules: View05Rules): View05Result {
+  const eligible = films.filter((f) => view05Excluded(f, rules) === null)
+  const sorted = [...eligible].sort((a, b) => b[rules.metric] - a[rules.metric] || a.title.localeCompare(b.title))
+  const k = Math.ceil(rules.top * sorted.length)
+  const cutoff = k > 0 ? (sorted[k - 1]?.[rules.metric] ?? Infinity) : Infinity
+  const ranked = sorted.filter((f) => f[rules.metric] >= cutoff)
+  return { eligible: eligible.length, cutoff, ids: new Set(ranked.map((f) => f.id)), ranked }
+}
+
+/** Every metric at its default bar and floors. */
+export function view05DefaultRules(films: readonly View05Film[], minVotes: number): View05Rules[] {
+  const minBudget = view05BudgetFloor(films, VIEW05_DEFAULT_BUDGET_PERCENTILE)
+  return VIEW05_METRICS.map((metric) => ({ metric, top: VIEW05_DEFAULT_TOP, minBudget, minVotes }))
+}
+
+export interface View05Overlap {
+  /** Films successful under every definition at its defaults. */
+  all: number
+  /** Films successful under at least one. */
+  any: number
+}
+
+/** The section's punchline (brief 3.5): how little the five definitions agree. */
+export function view05Overlap(films: readonly View05Film[], minVotes: number): View05Overlap {
+  const sets = view05DefaultRules(films, minVotes).map((rules) => view05Success(films, rules).ids)
+  const any = new Set(sets.flatMap((s) => [...s]))
+  const all = [...any].filter((id) => sets.every((s) => s.has(id)))
+  return { all: all.length, any: any.size }
+}
+
+export interface View05TinyBudgets {
+  /** Films the default ROI floor leaves out. */
+  excluded: number
+  /** The highest ROI under the floor. */
+  leader?: View05Film
+  /** The highest ROI under the floor among films with too few votes to trust. */
+  doubtful?: View05Film
+}
+
+/** What the default ROI floor removes, for the caveat beside the ROI control. */
+export function view05TinyBudgets(films: readonly View05Film[], minBudget: number, minVotes: number): View05TinyBudgets {
+  const under = films.filter((f) => f.budget < minBudget).sort((a, b) => b.roi - a.roi)
+  return { excluded: under.length, leader: under[0], doubtful: under.find((f) => f.vote_count < minVotes) }
+}
+
 export interface View05Encoding {
   margin: Margin
   x: LinearConfig
   y: LinearConfig
 }
 
+/**
+ * Budget on a log axis: budgets run from thousands to hundreds of millions, and the tiny
+ * budgets that make ROI explode are the ones a linear axis would crush against zero.
+ */
 export function view05Encoding(dims: Dims, films: readonly Pick<View05Film, 'budget'>[]): View05Encoding {
   const margin = CHART_MARGIN
   const size = inner(dims, margin)
+  const budgets = films.map((f) => f.budget)
   return {
     margin,
-    x: { domain: [0, Math.max(...films.map((f) => f.budget))], range: [0, size.width] },
+    x: { domain: decades([Math.min(...budgets), Math.max(...budgets)]), range: [0, size.width] },
     y: { domain: [0, 10], range: [size.height, 0] },
   }
+}
+
+/** Ticks on whole powers of ten, every other one when space is short. */
+export function decadeTicks([lo, hi]: [number, number], pixels: number): number[] {
+  const ticks: number[] = []
+  for (let e = Math.round(Math.log10(lo)); e <= Math.round(Math.log10(hi)); e += 1) ticks.push(10 ** e)
+  return pixels / ticks.length < 48 ? ticks.filter((_, i) => i % 2 === 0) : ticks
 }

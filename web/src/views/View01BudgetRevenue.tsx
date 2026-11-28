@@ -10,7 +10,7 @@ import { GenreLegend, legendKey } from '@/components/GenreLegend'
 import { Segmented } from '@/components/Segmented'
 import { Tooltip } from '@/components/Tooltip'
 import { copy } from '@/content/copy'
-import { inner, summarizeView01, view01Encoding, type View01Scale } from '@/lib/encodings'
+import { decadeTicks, inner, summarizeView01, view01Encoding, type View01Scale } from '@/lib/encodings'
 import { currency, currencyCompact, percent } from '@/lib/format'
 import { color, type as typeScale, useGenreColor, useGenreList } from '@/lib/theme'
 import type { View01Data, View01Film } from '@/types/data'
@@ -26,13 +26,6 @@ const POINT = { r: 2.5, opacity: 0.45, dimmedOpacity: 0.07 }
 /** Return on budget as a share: 1.5 means revenue was 2.5 times the budget. */
 function roi(film: Pick<View01Film, 'budget' | 'revenue'>): number {
   return (film.revenue - film.budget) / film.budget
-}
-
-/** Powers of ten inside a log domain; every other one when space is tight. */
-function decadeTicks([lo, hi]: [number, number], pixels: number): number[] {
-  const ticks: number[] = []
-  for (let e = Math.round(Math.log10(lo)); e <= Math.round(Math.log10(hi)); e += 1) ticks.push(10 ** e)
-  return pixels / ticks.length < 48 ? ticks.filter((_, i) => i % 2 === 0) : ticks
 }
 
 interface View01ChartProps extends ChartProps<View01Data> {
