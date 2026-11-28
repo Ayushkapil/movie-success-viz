@@ -4,6 +4,64 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 6 (2026-11-29): Phase 5, polish
+
+**Status:** acceptance met on a local production build (`vite preview`). Desktop
+Lighthouse: performance 100, accessibility 100, best practices 100, SEO 100. No
+horizontal scroll at 390, 768, 1280 or 1920. Cross-browser (Safari, Firefox) still needs
+a manual pass. Stretch goal not started; it needs the team's go-ahead.
+
+### Lighthouse, before and after
+
+| | Perf | A11y | BP | SEO | Notes |
+|---|---|---|---|---|---|
+| Desktop, live, before | 99 | 96 | 96 | 90 | |
+| Desktop, after | 100 | 100 | 100 | 100 | FCP 0.3 s, LCP 0.4 s, TBT 60 ms |
+| Mobile, live, before | 80 | | | | TBT 780 ms |
+| Mobile, after | 86 | 100 | 100 | 100 | FCP 1.4 s, LCP 1.8 s, TBT 520 ms |
+
+Main JS chunk: 520.6 kB (169 kB gzip) before, 283.8 kB (92.4 kB gzip) after.
+
+### Completed
+
+- **Lazy loading.** Each view is its own chunk (`React.lazy`), and its JSON is requested
+  only when its section comes within a viewport of the screen (`useData(key, enabled)`,
+  `Section`'s `onNear`). At page load only `meta`, `view01` and `view03` are fetched
+  (view 01 shares the genre list from view 03).
+- **Removed** `@visx/legend` and `@visx/shape`; neither was imported.
+- **Toggles** (`ModeToggle`, `Segmented`) are button groups with `aria-pressed`; the
+  mode change is announced by the existing `aria-live` on `ModeBadge`.
+- **Contrast.** Inactive scroll steps were dimmed with opacity, which failed AA. They now
+  fade by color to `ink-3` (4.5:1).
+- **Charts as figures.** Each chart sits in a `figure` labelled by the section title and
+  described by its caption, which is the chart's text summary. Every view already had a
+  `DataTable`.
+- **Nav names.** Side-nav links whose label does not start with the visible short name
+  ("End") get an accessible name that does.
+- **Skip link** to the story, visible on focus.
+- **Head:** meta description, SVG favicon (the missing favicon was the console error),
+  `robots.txt`.
+
+### Decisions
+
+- **`aria-pressed` buttons, not radios.** The brief asks for `aria-pressed`, and a
+  two-button toggle reads more simply as buttons.
+- **Mobile perf stays at 86.** The remaining blocking time is React and framer-motion
+  starting up under Lighthouse's 4x CPU throttle. The brief's target is desktop.
+
+### Still to do
+
+- Cross-browser pass in Safari and Firefox (not automatable here).
+- Stretch goal: a shared genre highlight across views 01, 03 and 05. Ask the team first.
+- The Session 5 team items below are still open.
+
+### Next step
+
+1. Manual Safari and Firefox check of the live site.
+2. Decide on the stretch goal.
+
+---
+
 ## Session 5 (2026-11-29): Phase 4, narrative and copy
 
 **Status:** Phase 4 copy drafted in `web/src/content/copy.ts`, built and checked at 1280
