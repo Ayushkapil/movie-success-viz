@@ -61,7 +61,7 @@ export function App() {
             copy={copy.views.v02}
             state={v02}
             onEnter={onEnter}
-            chart={(data, mode) => <View02Ratings data={data} mode={mode} />}
+            chart={(data, mode, annotate) => <View02Ratings data={data} mode={mode} annotate={annotate} />}
           />
           <Section
             copy={copy.views.v03}

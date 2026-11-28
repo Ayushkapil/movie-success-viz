@@ -120,8 +120,19 @@ export const copy = {
       table: 'Number of films in each rating bin',
       xLabel: 'Average rating (0 to 10)',
       yLabel: 'Films',
-      tooltip: (lo: number, hi: number, count: number) =>
-        `${decimal(lo, 1)} to ${decimal(hi, 1)}: ${number(count)} films`,
+      tooltip: (lo: number, hi: number, count: number, total: number) =>
+        `${decimal(lo, 1)} to ${decimal(hi, 1)}: ${number(count)} films (${percent(count / total)})`,
+      /** The mean and median sit almost on top of each other, so one label names both. */
+      centre: (d: View02Data) => `Mean ${decimal(d.stats.mean, 2)}, median ${decimal(d.stats.median, 1)}`,
+      /** Two lines, so the label fits beside the band on a phone. */
+      band: (d: View02Data): [string, string] => [
+        `${percent(d.stats.share_in_band)} of films`,
+        `rate ${decimal(d.stats.band_low, 1)} to ${decimal(d.stats.band_high, 1)}`,
+      ],
+      /** Step 2 annotation: what the lifted baseline does to the bars. */
+      baseline: (baseline: number, drawn: number, real: number) =>
+        `The y axis starts at ${number(baseline)}, not 0. The tallest bar is drawn ${decimal(drawn, 0)} times the height of the shortest; it holds ${decimal(real, 1)} times as many films.`,
+      columns: { from: 'Rating from', to: 'Rating to', films: 'Films' },
     },
     v03: {
       id: 'genres',
