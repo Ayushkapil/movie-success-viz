@@ -1,0 +1,35 @@
+import { copy } from '@/content/copy'
+
+export interface NavItem {
+  id: string
+  /** Full name, used as the link's accessible name and tooltip. */
+  label: string
+  /** What is shown; the nav sits in the page margin, so it stays a few characters wide. */
+  short: string
+}
+
+/** Small fixed index of sections, highlighting the one the reader is in. */
+export function ProgressNav({ items, current }: { items: NavItem[]; current: string | null }) {
+  return (
+    <nav aria-label={copy.nav.label} className="tabular fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 xl:block">
+      <ol className="space-y-2 text-right text-xs">
+        {items.map((item) => {
+          const isCurrent = item.id === current
+          return (
+            <li key={item.id}>
+              <a
+                href={`#${item.id}`}
+                aria-label={item.label}
+                title={item.label}
+                aria-current={isCurrent ? 'location' : undefined}
+                className={isCurrent ? 'font-semibold text-accent' : 'text-ink-3 hover:text-ink'}
+              >
+                {item.short}
+              </a>
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}

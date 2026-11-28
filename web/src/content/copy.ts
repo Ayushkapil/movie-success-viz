@@ -1,0 +1,152 @@
+/**
+ * ALL user-facing text lives here so the team can edit it in one place.
+ *
+ * Rules: no em dashes; every number comes from data or meta.json through the function
+ * arguments below, never typed in. Text marked [Draft] is a Phase 2 placeholder; the
+ * final narrative is written by the team in Phase 4.
+ */
+import type { Mode } from '@/lib/encodings'
+import { decimal, number, percent } from '@/lib/format'
+import type { Meta, View01Data, View02Data, View03Data, View04Data, View05Data } from '@/types/data'
+
+/** A scroll step. `mode` is what the chart shows while the step is active; "explore" hands the toggle to the reader. */
+export interface StepCopy {
+  heading: string
+  body: string
+  mode: Mode | 'explore'
+}
+
+/** The default four-step sequence for views 01 to 04 (brief 2.3). */
+function toggleSteps(what: string): StepCopy[] {
+  return [
+    { mode: 'misleading', heading: "As it's usually shown.", body: `[Draft] The ${what} as it often appears.` },
+    { mode: 'misleading', heading: "What's wrong.", body: '[Draft] An annotation will point at the distortion here.' },
+    { mode: 'honest', heading: 'The honest version.', body: '[Draft] The same data, redrawn with honest scales.' },
+    { mode: 'explore', heading: 'Explore.', body: '[Draft] The toggle is yours now. Flip between the two versions.' },
+  ]
+}
+
+export const copy = {
+  site: {
+    title: "What Really Predicts a Movie's Success?",
+    authors: 'Ayush Kapileshwar and Aryan Kathale',
+  },
+
+  hero: {
+    framing:
+      '[Draft] Five common movie charts, each shown first the way it is often published and then redrawn honestly. Same data, different encoding.',
+    scrollCue: 'Scroll to begin',
+  },
+
+  modes: {
+    misleading: 'As often published',
+    honest: 'Honest redesign',
+  } satisfies Record<Mode, string>,
+
+  toggle: {
+    label: 'Chart version',
+    lockedHint: 'Scroll to the last step to take over the toggle.',
+  },
+
+  status: {
+    loading: 'Loading data',
+    error: (detail: string) => `Could not load the data for this chart (${detail}).`,
+  },
+
+  nav: { label: 'Sections' },
+
+  views: {
+    v01: {
+      id: 'budget',
+      kicker: '01',
+      title: 'Does a bigger budget mean bigger revenue?',
+      steps: toggleSteps('budget and revenue scatter'),
+      loaded: (d: View01Data) => `${number(d.count)} films loaded`,
+      caption: (d: View01Data, mode: Mode) =>
+        mode === 'honest'
+          ? `[Draft] Both axes start at zero. r² = ${decimal(d.stats.r_squared_nominal, 2)} across ${number(d.count)} films.`
+          : '[Draft] Both axes are cut to a narrow window. Points outside it are clipped, not removed.',
+      table: 'Budget and worldwide revenue for every film in the chart',
+      xLabel: 'Budget (US$, nominal)',
+      yLabel: 'Revenue (US$, nominal)',
+    },
+    v02: {
+      id: 'ratings',
+      kicker: '02',
+      title: 'How inflated are ratings?',
+      steps: toggleSteps('ratings histogram'),
+      loaded: (d: View02Data) => `${number(d.count)} films in ${number(d.counts.length)} bins`,
+      caption: (d: View02Data, mode: Mode) =>
+        mode === 'honest'
+          ? `[Draft] Zero baseline, full 0 to 10 range. Films with at least ${number(d.min_vote_count)} votes.`
+          : '[Draft] The y axis starts above zero and the x axis is zoomed in.',
+      table: 'Number of films in each rating bin',
+      xLabel: 'Average rating (0 to 10)',
+      yLabel: 'Films',
+      tooltip: (lo: number, hi: number, count: number) =>
+        `${decimal(lo, 1)} to ${decimal(hi, 1)}: ${number(count)} films`,
+    },
+    v03: {
+      id: 'genres',
+      kicker: '03',
+      title: 'Which genres are actually growing?',
+      steps: toggleSteps('genre chart'),
+      loaded: (d: View03Data) =>
+        `${number(d.rows.length)} rows loaded (${number(d.year_last - d.year_first + 1)} years by ${number(d.genres.length)} genres)`,
+      caption: (_d: View03Data, mode: Mode) =>
+        mode === 'honest'
+          ? '[Draft] One panel per genre on a shared y scale, ordered by total count. Multi-genre films count in each of their genres.'
+          : '[Draft] Stacked areas: every band sits on top of the ones below it.',
+      table: 'Films per genre per year',
+      yLabel: 'Films',
+    },
+    v04: {
+      id: 'ranking',
+      kicker: '04',
+      title: 'Is Avatar really the biggest?',
+      steps: toggleSteps('box office ranking'),
+      loaded: (d: View04Data) => `${number(d.films.length)} films loaded`,
+      caption: (d: View04Data, mode: Mode) =>
+        mode === 'honest'
+          ? `[Draft] Worldwide revenue in ${d.cpi_base_year} dollars (CPI-U). Lifetime grosses include re-releases.`
+          : '[Draft] Worldwide revenue in nominal dollars.',
+      table: 'Worldwide revenue, nominal and inflation adjusted, with both ranks',
+    },
+    v05: {
+      id: 'success',
+      kicker: '05',
+      title: 'What even counts as success?',
+      steps: [
+        { mode: 'honest', heading: 'Pick a definition.', body: '[Draft] Controls for the success metric arrive in Phase 3.' },
+        { mode: 'honest', heading: 'Set the bar.', body: '[Draft] A threshold slider will decide who counts as successful.' },
+        { mode: 'explore', heading: 'Explore.', body: '[Draft] Compare how many films pass under each definition.' },
+      ] satisfies StepCopy[],
+      loaded: (d: View05Data) => `${number(d.count)} films loaded`,
+      caption: () => '[Draft] Budget against average rating for every film with financial data.',
+      table: 'Budget, revenue, profit, ROI and rating for every film',
+      xLabel: 'Budget (US$, nominal)',
+      yLabel: 'Average rating (0 to 10)',
+    },
+  },
+
+  methods: {
+    id: 'methods',
+    title: 'Methods, caveats and sources',
+    navLabel: 'Methods',
+    dataset: (m: Meta) =>
+      `Data: ${m.dataset.name} by ${m.dataset.author} (${m.dataset.license}), file ${m.dataset.file}. Latest release date in the data: ${m.latest_release_date}.`,
+    filmSets: (m: Meta) =>
+      `Two film sets: the catalogue (${number(m.film_sets.catalogue.films)} films) for views 02 and 03, and the financial set (${number(m.film_sets.financial.films)} films) for views 01, 04 and 05.`,
+    cpi: (m: Meta) =>
+      `Inflation: ${m.cpi.description}, series ${m.cpi.series}, from the ${m.cpi.publisher}. Base year ${m.cpi.base_year}. ${m.cpi.base_year_reason}`,
+    stepsCaption: 'Rows kept after each cleaning step',
+    excludedTitle: 'Films excluded from the financial set',
+    ratingsRule: (m: Meta) =>
+      `Ratings use films with at least ${number(m.thresholds.min_vote_count)} votes. Share of catalogue films that meet it: ${percent(
+        (m.vote_count_survivors.catalogue[String(m.thresholds.min_vote_count)] ?? 0) / m.film_sets.catalogue.films,
+      )}.`,
+    credits: (m: Meta) => `Built by ${copy.site.authors}. Pipeline run ${m.build_timestamp}.`,
+  },
+}
+
+export type ViewKey = keyof typeof copy.views
