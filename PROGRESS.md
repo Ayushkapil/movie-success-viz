@@ -6,10 +6,8 @@ Updated at the end of every session. Newest session first.
 
 ## Session 4 (2026-11-28): Phase 3, the real views
 
-**Status:** All five views built, tested and committed. Desktop checked in the browser for
-every view. The phone-width (390) pass on views 04 and 05 and a final pass over all views
-at 1280 and 390 are still to do: the browser pane was hidden for the end of the session,
-and charts only mount when they scroll into view.
+**Status:** All five views built, tested, committed and pushed. Every view checked in the
+browser at 1280 and 390 wide; two phone layout fixes came out of that pass (below).
 
 ### Completed
 
@@ -32,6 +30,13 @@ and charts only mount when they scroll into view.
 - A code review of view 05 led to four fixes: memoized hidden table and accent layer, no
   re-render while the pointer stays on one film, no double screen-reader announcement
   from the sliders, and no hardcoded "five" in the overlap copy.
+- Check at 1280 and 390: no horizontal scroll at either width, every step sequence flips
+  the mode where it should. Two phone fixes:
+  - Step cards covered the bottom of the chart (axis label, caption, view 04 caveats).
+    Below `lg` the sticky chart now sits above the cards (z-20), and the step trigger
+    line moves to 81% of the viewport, in the clear strip under the 62vh chart.
+  - The view 01 clip note wraps to three lines at 390 and was cut off; its box now has
+    room for three lines and sits just above the x-axis.
 
 ### Decisions
 
@@ -64,6 +69,10 @@ and charts only mount when they scroll into view.
 - At the default settings far more films pass at least one definition than pass all
   five; the overlap line quotes both from the data.
 - Visual checks need the browser pane visible; when it is hidden, no chart mounts.
+- On a phone the genre legend is a sideways scroll strip with no visible cue that it
+  scrolls; an edge fade would help (polish).
+- The space under views 02 and 03 on early steps is reserved for annotations that appear
+  later, not a layout gap.
 
 ### Open questions for the team
 
@@ -71,10 +80,8 @@ None.
 
 ### Next step
 
-1. With the pane visible, check every view at 1280 and 390 wide (no horizontal scroll, no
-   overflow into the step cards, view 05 chart a usable height on a phone).
-2. Push the Phase 3 code commits (needs Ayush's go-ahead), then confirm the Vercel preview.
-3. Start Phase 4: the team writes the narrative and the critique of each misleading view.
+1. Confirm the Vercel preview of the pushed Phase 3 build.
+2. Start Phase 4: the team writes the narrative and the critique of each misleading view.
 
 ---
 
