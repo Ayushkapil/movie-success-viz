@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import http.client
 import json
 import os
 import sys
@@ -90,7 +91,8 @@ class Tmdb:
                     time.sleep(float(err.headers.get("Retry-After", 2 ** attempt)))
                     continue
                 raise SystemExit(f"TMDB {path}: HTTP {err.code}. Check the token in TMDB_API_KEY.") from None
-            except urllib.error.URLError:
+            # Network trouble: refused, reset or dropped connections, and timeouts.
+            except (urllib.error.URLError, http.client.HTTPException, OSError):
                 time.sleep(2 ** attempt)
         raise SystemExit(f"TMDB {path}: gave up after 6 attempts.")
 
