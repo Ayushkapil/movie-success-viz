@@ -56,12 +56,27 @@ try it.
 - The Session 5 copy review (`// TEAM REVIEW` lines) is still open. `docs/COPY_REVIEW.md`
   gathers all 25 marked lines in page order, with their notes, as a checklist.
 
+### Browser check
+
+- **iOS Safari (iPhone 17 Pro simulator, iOS 26.5), live site:** passed. Scrolled through all
+  five views, the conclusion and Methods. Steps activate, annotations and break-even label
+  render, the toggle stays locked until each Explore step and then switches modes on tap,
+  bar and dot colours do not change between modes. View 05: the native metric picker,
+  the Top slider and the min budget slider (shown for return on budget) all update the
+  chart, list and counts. No horizontal page scroll, no NaN or blank text.
+- **Minor, not changed:** on a phone the genre legend in views 01 and 03 is one row that
+  scrolls sideways (`overflow-x-auto` below `sm`), so the last names are clipped with no
+  cue that it scrolls. The team may want a fade or wrap; it needs no fix to work.
+- **Desktop Safari and Firefox:** not checked. Safari's driver refused to start ("Allow
+  remote automation" not taking effect) and Firefox could not find its profile folder.
+  Both need a manual look.
+
 ### Next step
 
 1. A teammate follows the README from a fresh clone.
 2. Team review of NUMBERS, METHODS and the copy (`docs/COPY_REVIEW.md`); then write the
    critique and reflection.
-3. Manual Safari and Firefox check of the live site.
+3. Manual desktop Safari and Firefox check of the live site (iOS Safari passed).
 
 ---
 
