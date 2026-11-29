@@ -1,6 +1,8 @@
 # Future ideas (out of scope for the build)
 
-Anything beyond the five fixed views goes here instead of into the site.
+Anything beyond the five fixed views goes here instead of into the site, unless the team
+approves it. The "Beyond the proposal" extension (views 06 to 13) was approved on
+2026-11-29; see Part F of `PROJECT_BRIEF_FULL.md`.
 
 ## Ideas
 

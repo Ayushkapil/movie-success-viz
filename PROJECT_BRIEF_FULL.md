@@ -54,6 +54,10 @@ misleading rendering to the honest one, then hands them a toggle to explore free
 
 Anything beyond these five goes in `FUTURE.md`, not in the build.
 
+> **Amendment (2026-11-29, Session 9):** the five views above stay exactly as proposed. The
+> team approved a clearly marked extension after view 05, "Beyond the proposal": four more
+> views and four model-based views. See Part F.
+
 ## A5. Course concepts the project must demonstrate
 
 These are graded. Treat them as requirements, not decoration.
@@ -102,6 +106,9 @@ libraries; scroll steps should be built with Framer Motion `useInView`/`useScrol
    report it and follow the data.
 4. **No machine-learning model.** This is a visualization project. A predictive model is
    off-theme.
+   *Amendment (2026-11-29):* the team approved model-based views inside the marked
+   extension only (Part F). Models run in the Python pipeline; the site ships their
+   outputs as JSON, never a model. The five proposed views stay model-free.
 5. **No em dashes** anywhere: UI copy, README, comments, commit messages. Use plain hyphens.
 6. **If an instruction here conflicts with what the data shows, stop and say so** rather
    than forcing the result.
@@ -328,6 +335,11 @@ src/
 
 ### 2.3 The scrollytelling pattern
 
+*Amendment (2026-11-29):* readers found the sticky scroll column hard to follow, so each
+section now shows a full-width chart with a step panel under it (numbered steps plus Back
+and Next). The step sequence and the rules below are unchanged; clicking a step replaces
+scrolling to it.
+
 Each section is a **sticky chart beside (desktop) or above (mobile) a column of scroll
 steps**. Default step sequence for views 01 to 04:
 
@@ -545,10 +557,48 @@ using only the README.
 # PART E: DO NOT
 
 - Do not change the dataset, the five views, or the stack.
-- Do not add a predictive model.
+- Do not add a predictive model. (Amended 2026-11-29: allowed in the Part F extension only.)
 - Do not invent data, CPI values, or results.
 - Do not add a UI component library.
 - Do not recolor data between modes.
 - Do not write the team's graded critique or reflection; draft factual copy and flag
   argumentative lines for review.
 - Do not start the next phase without passing acceptance and getting confirmation.
+
+# PART F: APPROVED EXTENSION (2026-11-29, Session 9)
+
+The team asked for more views and for some prediction. This part records what was approved
+so the extension reads as intentional, not as drift from the proposal.
+
+**Placement.** After view 05 and the conclusion, before Methods, under a heading that says
+it goes beyond the approved proposal. The conclusion stays where it was because it sums up
+views 01 to 05. Views 01 to 05 are unchanged.
+
+**New views (no model):**
+
+| # | Question | Chart |
+|---|----------|-------|
+| 06 | Does release month matter once budget is accounted for? | Monthly revenue and budget-controlled residuals |
+| 07 | Do longer films rate higher? | Runtime vs. rating, binned |
+| 08 | Are the most popular films the best rated? | Vote count vs. rating |
+| 09 | How concentrated is box office among studios? | Studio shares and concentration by decade |
+
+**Model-based views:**
+
+| # | Question | What it shows |
+|---|----------|---------------|
+| 10 | Can we predict revenue? | The same model scored two ways: misleading (post-release vote features, scored on its own training films) vs. honest (pre-release features only, scored on later films it never saw). Both versions load from one file; here the toggle changes how the model is scored, which is the distortion this view is about, so the points differ between modes. The four-step sequence matches views 01 to 04. |
+| 11 | What drives the prediction? | Permutation importance and partial dependence |
+| 12 | Hit or flop? | Classifier probability, calibration, and its biggest surprises |
+| 13 | Try a film | Pre-computed prediction grids; the reader picks budget, genre, month, runtime, studio |
+
+**Rules for the extension.**
+
+- Every Part A non-negotiable still applies except A7.4, which is lifted for views 10 to 13.
+- Models are fitted only in `data/ml.py` (scikit-learn, a pipeline-only dependency approved
+  by the team). The site loads JSON; no model, no new npm package.
+- Time-based split: train on films up to 2010, test on films from 2011. Test metrics are the
+  ones the copy reports.
+- Model outputs are estimates, and the copy says so. Argumentative lines carry
+  `// TEAM REVIEW`.
+

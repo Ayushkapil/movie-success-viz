@@ -4,6 +4,77 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 9 (2026-11-29): stepper layout, four more views and a model
+
+**Status:** The user found the left-hand scroll steps awkward and asked for more charts
+and some prediction. Agreed scope: a marked extension after the conclusion, so views 01
+to 05 and the approved proposal stay as they were. Checked at 1366x768, 1280x720 and 375
+wide on the local dev server; tests (77), type check and build pass. Not yet deployed.
+
+### Layout
+
+- **Stepper under the chart** replaces the sticky chart with scrolling text beside it.
+  Each view shows its chart, then numbered step buttons with Back and Next, then the
+  active step's text (`Steps.tsx`; `ScrollStep.tsx` is deleted). The toggle still stays
+  locked until the Explore step, and the steps still pick the mode before that.
+
+### Extension: beyond the proposal (views 06 to 09)
+
+A `PartIntro` banner marks where the proposal ends. Each new view follows the same rules
+as 01 to 05: every number from JSON, no recoloring between modes, one accent color.
+
+- **06 Release month.** Misleading: total nominal revenue by month, so busy summer and
+  holiday months tower. Honest: each month's typical film as a multiple of the revenue its
+  budget predicts, with the middle half as a line. The dashed reference line is the
+  typical film across all months (`overall_relative_median`, 1.28x), not 1x: the log fit
+  sits below the typical film because a long tail of flops pulls it down, and against 1x
+  eleven of twelve months looked lucky.
+- **07 Runtime vs rating.** Every film as a faint dot, binned medians with their middle
+  half on top. No toggle.
+- **08 Popularity vs quality.** Votes (log) against rating, with the 25 most-voted films
+  picked out. No toggle.
+- **09 Studios.** Share of all revenue by studio (revenue split equally among a film's
+  companies) and the top 5 and top 10 share by decade. No toggle.
+
+### Extension: prediction (views 10 to 13)
+
+scikit-learn is a pipeline-only dependency (`data/ml.py`); the browser only reads JSON.
+Train on films up to 2010 (3,900), test on 2011 to 2017 (1,385).
+
+- **10 Can a model predict success?** Misleading: a model that uses after-release facts
+  (vote count and rating) scored on its own training films, R² 0.89. Honest: only
+  pre-release facts, scored on unseen later films, R² 0.48 against 0.43 for budget alone.
+  This view's two modes show different data on purpose (documented exception).
+- **11 What drives it.** Permutation importance (budget dominates) and partial dependence
+  for budget, month, runtime and genre on one shared y scale. No toggle, since the
+  leaky and honest lists have different features.
+- **12 Hit or flop.** A classifier for "earns at least 2x its budget": 60% accuracy on
+  the test films against 52% for always guessing the common outcome, a calibration chart,
+  and the biggest surprises.
+- **13 Try a film.** Pick budget, genre, month, runtime and major studio; the page reads a
+  precomputed grid and shows the middle guess, a low and high guess, and hit odds.
+
+### Fixes from the browser check
+
+- View 09 cut off "Metro-Goldwyn-Mayer (MGM)"; the label column now truncates sooner.
+- Views 10, 11, 12 and 13: wider left margins so tick labels and axis titles neither clip
+  nor overlap (checked by measuring every left axis at 1280x720).
+- View 11 on a phone: the importance axis title moved clear of its ticks, and the genre
+  panel names every other genre when the panel is too narrow for nine.
+- View 12 on a phone: the "100%" tick no longer runs past the right edge.
+
+### Team review
+
+- 27 `// TEAM REVIEW` markers in the extension copy, including the model caveat in
+  Methods. The team writes or approves those lines.
+- The brief and FUTURE.md now describe the extension as beyond the approved proposal.
+
+### Next step
+
+1. Team review of the extension copy and the model framing.
+2. Add extension sections to `docs/METHODS.md` and `docs/NUMBERS.md`.
+3. Push and redeploy, then ask Aryan to look again.
+
 ## Session 8 (2026-11-29): clarity fixes after teammate feedback
 
 **Status:** Aryan found the site unintuitive and the charts hard to read. Nothing was
