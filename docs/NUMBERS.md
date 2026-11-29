@@ -1,6 +1,6 @@
 # Numbers
 
-Every figure on the site, with the file and field it comes from. Values were computed from the committed JSON in `web/public/data/` at git commit `f0bb898`, by running the site's own formatting and summary code (`web/src/content/copy.ts`, `web/src/lib/encodings.ts`, `web/src/lib/format.ts`). `python data/build.py` regenerates the JSON; after that these values change. Dollar figures use compact form (for example $2.8B) as on the site. Where a value depends on the chart version or a control, each variant is listed.
+Every figure on the site, with the file and field it comes from. Values match the committed JSON in `web/public/data/` and the site's code at git commit `c73d071` (the JSON has not changed since `f0bb898`). They were computed by running the site's own formatting and summary code (`web/src/content/copy.ts`, `web/src/lib/encodings.ts`, `web/src/lib/format.ts`). `python data/build.py` regenerates the JSON; after that these values change. Dollar figures use compact form (for example $2.8B) as on the site. Where a value depends on the chart version or a control, each variant is listed.
 
 Sections follow page order. Views 01 to 04 have a chart version toggle (as often published, honest redesign). Per-film tooltip and table values are described by field, not listed row by row.
 
