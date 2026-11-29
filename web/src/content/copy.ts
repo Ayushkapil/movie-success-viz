@@ -102,10 +102,10 @@ export const copy = {
       steps: toggleSteps({
         // TEAM REVIEW: second sentence describes the impression the chart gives.
         usual:
-          'Each dot is a film, budget against worldwide revenue, in nominal dollars. Both axes are cut to a window around mid-budget hits, and inside it the dots climb in a tight, steep band: spend more, earn more.',
+          'Each dot is a film, budget against worldwide revenue, in nominal dollars. Both axes are cut to a window that trims the extremes, and inside it the dots climb steeply from the lower left to the upper right: spend more, earn more.',
         // TEAM REVIEW
         wrong:
-          'Both axes are truncated. The window clips every film outside it, including most of the films that lost money, so the risk drops out of the picture. The dollars are nominal, so budgets from different decades share one scale as if a dollar were worth the same in each.',
+          'Both axes are truncated. The window clips the biggest budgets and hits at the top and the smallest films at the bottom, so the cloud fills the frame and the climb looks steep. The dollars are nominal, so budgets from different decades share one scale as if a dollar were worth the same in each, and the link looks stronger than it is. With no break-even line, the films that lost money blend into the cloud.',
         // TEAM REVIEW: the finding (losses at every budget level) was checked against the data by budget quintile.
         honest:
           'The same films with both axes starting at zero, in inflation-adjusted dollars. The dashed line is break-even. Bigger budgets raise how high revenue can go, but the dots fan out instead of following a line, and films fall below break-even at every budget level.',
@@ -116,7 +116,7 @@ export const copy = {
       caption: (d: View01Data, mode: Mode) =>
         mode === 'honest'
           ? `Every film, in ${d.cpi_base_year} dollars. r² = ${decimal(d.stats.r_squared_adjusted, 2)} across ${number(d.count)} films (${decimal(d.stats.r_squared_nominal, 2)} in nominal dollars).`
-          : 'Nominal dollars, both axes truncated to a window around mid-budget hits. Films outside it are clipped from view, not removed from the data.',
+          : 'Nominal dollars, both axes truncated to trim the extremes. Films outside the window are clipped from view, not removed from the data.',
       table: 'Budget and worldwide revenue for every film in the chart',
       xLabel: (mode: Mode, baseYear: number) =>
         mode === 'honest' ? `Budget (US$, ${baseYear} dollars)` : 'Budget (US$, nominal)',
@@ -131,8 +131,8 @@ export const copy = {
           `Each gridline is ten times the one before, so the many small films spread out instead of piling up at zero. This is honest because every film is still drawn and the dashed line is still break-even. r² of the logs = ${decimal(d.stats.r_squared_loglog_adjusted, 2)}.`,
       },
       /** Step 2 annotation: what the misleading window leaves out. */
-      clipped: (outside: number, lostHidden: number, lostTotal: number) =>
-        `${number(outside)} films sit outside this window, including ${number(lostHidden)} of the ${number(lostTotal)} that lost money.`,
+      clipped: (outside: number, above: number) =>
+        `${number(outside)} films sit outside this window. ${number(above)} of them are cut off above it: the biggest budgets and hits.`,
       breakEven: (d: View01Data) => `Break-even. ${percent(d.stats.share_lost_money)} of films fall below it.`,
       tooltip: {
         dollars: (mode: Mode, baseYear: number) => (mode === 'honest' ? `${baseYear} dollars` : 'nominal'),

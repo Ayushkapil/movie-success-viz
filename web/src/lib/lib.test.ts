@@ -108,11 +108,16 @@ describe('view 01 encoding', () => {
     expect(e.clip).toBe(true)
   })
 
-  it('the misleading window hides almost every film that lost money', () => {
-    const [yLo] = s.revenueWindow
-    const losers = films.filter((f) => f.revenue < f.budget)
-    const belowCut = losers.filter((f) => f.revenue < yLo)
-    expect(belowCut.length / losers.length).toBeGreaterThan(0.9)
+  it('the misleading window truncates both axes at both ends and keeps most films', () => {
+    const budgets = films.map((f) => f.budget)
+    const revenues = films.map((f) => f.revenue)
+    expect(s.budgetWindow[0]).toBeGreaterThan(Math.min(...budgets))
+    expect(s.budgetWindow[1]).toBeLessThan(Math.max(...budgets))
+    expect(s.revenueWindow[0]).toBeGreaterThan(Math.min(...revenues))
+    expect(s.revenueWindow[1]).toBeLessThan(Math.max(...revenues))
+    const [[xLo, xHi], [yLo, yHi]] = [s.budgetWindow, s.revenueWindow]
+    const inside = films.filter((f) => f.budget >= xLo && f.budget <= xHi && f.revenue >= yLo && f.revenue <= yHi)
+    expect(inside.length / films.length).toBeGreaterThan(0.8)
   })
 
   it('maps the y range bottom to top inside the margins', () => {

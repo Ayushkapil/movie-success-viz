@@ -39,14 +39,16 @@ const CHART_MARGIN: Margin = { top: 16, right: 20, bottom: 44, left: 64 }
 // View 01: budget vs revenue scatter
 
 /**
- * Misleading window, as percentiles of nominal budget and revenue. The revenue floor sits
- * at the 75th percentile, so nearly every film that lost money falls below the cut and is
- * clipped. This is the survivorship view of "big budget, big revenue": only hits remain.
- * The data does not support the other reading, a window where the trend looks tighter:
- * every truncated window tried has a lower correlation than the full range.
+ * Misleading window, as percentiles of nominal budget and revenue (brief 3.1: both axes
+ * truncated to a sub-range where the trend looks steep). The top cut clips the biggest
+ * budgets and hits, so the remaining cloud fills the frame and climbs from the lower left to
+ * the upper right; the bottom cut drops the smallest films. Nominal dollars make the trend
+ * look stronger than it is (r 0.73 nominal against 0.50 adjusted). No window makes the
+ * cloud genuinely tighter: every truncated window tried has a lower correlation than the
+ * full range, so this one is chosen for the steep climb, not for a higher r.
  */
-export const VIEW01_BUDGET_WINDOW: [number, number] = [0.5, 0.99]
-export const VIEW01_REVENUE_WINDOW: [number, number] = [0.75, 0.99]
+export const VIEW01_BUDGET_WINDOW: [number, number] = [0.05, 0.995]
+export const VIEW01_REVENUE_WINDOW: [number, number] = [0.05, 0.98]
 
 export type View01Scale = 'linear' | 'log'
 

@@ -98,11 +98,10 @@ export function View01Chart({
 
   // Step 2 annotation, counted live from the rows the window leaves out.
   const outside = data.films.length - visible.length
-  const lostTotal = data.stats.films_lost_money
-  const lostHidden = useMemo(() => {
-    const shown = new Set(visible)
-    return data.films.filter((f) => f.revenue < f.budget && !shown.has(f)).length
-  }, [data.films, visible])
+  const above = useMemo(
+    () => data.films.filter((f) => f[fx] > xHi || f[fy] > yHi).length,
+    [data.films, fx, fy, xHi, yHi],
+  )
   const showClipNote = mode === 'misleading' && annotate
   const noteWidth = Math.min(size.width - 16, 320)
 
@@ -173,12 +172,13 @@ export function View01Chart({
 
           {showClipNote && (
             <g>
-              <line x1={0} x2={size.width} y1={size.height} y2={size.height} stroke={color.accent} strokeWidth={2} />
+              {/* The top edge, where the biggest budgets and hits are cut off. */}
+              <line x1={0} x2={size.width} y1={0} y2={0} stroke={color.accent} strokeWidth={2} />
               {/* Room for three lines on a phone; the text sits at the bottom, just above the axis. */}
               <foreignObject x={Math.max(0, size.width - noteWidth - 8)} y={size.height - 96} width={noteWidth} height={88}>
                 <div className="flex h-full items-end">
                   <p className="tabular rounded bg-surface/90 px-1.5 py-1 text-xs leading-snug font-medium text-accent sm:text-sm">
-                    {t.clipped(outside, lostHidden, lostTotal)}
+                    {t.clipped(outside, above)}
                   </p>
                 </div>
               </foreignObject>
