@@ -4,6 +4,34 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 11 (2026-11-29): TMDB data for 2017 to 2026, fetched but not used
+
+**Status:** The user created a TMDB API key (stored in `TMDB_API_KEY` in their shell,
+never in the repo) and asked for the newer films. `data/fetch_tmdb.py` downloaded them
+into the git-ignored `data/raw/`. The site still uses only the Kaggle snapshot.
+
+### Completed
+
+- `data/fetch_tmdb.py`: discover per release year (20+ votes), then each film's details,
+  written to `data/raw/tmdb_2017_2026.csv` in the Kaggle file's columns and format.
+  Responses are cached in `data/raw/tmdb/` and refetched after 30 days (TMDB allows 6
+  months). Standard library only. Documented in `data/README.md`.
+- Full run: 19,105 films released 2017-01-01 to 2026-11-27; 2,411 have budget and revenue
+  above $1,000. The first run stopped on a dropped connection; the script now retries
+  those and timeouts too.
+- Caveats found: vote counts have grown since the Kaggle snapshot, so 20+ votes keeps
+  about three times as many films a year as it did there. 2026 is partial (751 films).
+  2020 and 2021 dip with the pandemic. 425 of the Kaggle file's 532 films from 2017 are
+  also in the new file, so a merge must deduplicate on `id`.
+
+### Next step
+
+1. Decide with the instructor whether TMDB data may be used, given the terms (no
+   redistribution, ML-training rights reserved) and that views 10 to 13 are models.
+2. If yes: merge in `build.py` (dedupe on `id`, pick a vote cutoff comparable across the
+   two sources), extend the year range, re-run validation, and re-check every caption.
+3. Team review of the extension copy (carried over).
+
 ## Session 10 (2026-11-29): figure export for every view, with PDF
 
 **Status:** The user asked whether each view could be exported as a PDF or a clean lossless
