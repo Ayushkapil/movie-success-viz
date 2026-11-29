@@ -4,6 +4,49 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 8 (2026-11-29): clarity fixes after teammate feedback
+
+**Status:** Aryan found the site unintuitive and the charts hard to read. Nothing was
+broken on a laptop or an iPhone, so this session fixed what confuses a first-time reader.
+Checked at 1366x768, 1280x720 and 375 wide on the local dev server; tests (48), type
+check and build pass. Not yet deployed.
+
+### Changes
+
+- **Locked toggle looks locked.** Until the Explore step the switch is gray with a
+  padlock, and the hint says scrolling picks the version for now. At Explore it takes the
+  accent color and the hint says "Your turn". Before, the locked switch was drawn in the
+  same accent color as the live one and looked clickable.
+- **Visible mode badge removed (team review).** The badge beside the toggle repeated the
+  pressed button's words. It is now screen-reader only and still announces changes. Brief
+  2.5 lists the badge as one way the mode is shown, so this is a departure from the brief:
+  the pressed toggle button now carries that job. Undo by restoring the old classes in
+  `ModeBadge.tsx` if the team prefers the brief as written.
+- **Shorter gaps between steps on a laptop.** Steps are `min-h-[55vh]` from `lg` up
+  (was 70vh). The page at 1366x768 went from 15,601 to 13,420 px tall. Phones keep 70vh.
+- **Section nav uses words.** The right-hand nav shows Budget, Ratings, Genres, Ranking,
+  Success, End, Methods at `text-sm` instead of "01" to "05" at `text-xs`. Labels live
+  in `copy.ts` (`navLabel` on each view).
+- **View 01 axis title overlap.** The y-axis title overlapped the widest tick label
+  ("$600M") by 3 px at every width. The shared chart margin's left side is now 72 px (was
+  64) and view 01's title offset is 50 (was 44). Measured: no axis title in any view
+  touches its ticks.
+
+### View 01 encoding, unchanged on purpose
+
+Aryan's "hard to read" includes view 01's honest mode, where most films crowd the lower
+left. That is the brief's rule (3.1: zero-based linear axes in honest mode, log only as
+the reader's option) and the team chose to match the brief earlier, so the encoding is
+unchanged. The Explore step already points readers to the log option.
+
+### Next step
+
+1. Push and redeploy, then ask Aryan to look again.
+2. Carried over from Session 7: a teammate follows the README from a fresh clone; team
+   review of NUMBERS, METHODS and the copy; manual desktop Safari and Firefox check.
+
+---
+
 ## Session 7 (2026-11-29): Phase 6, testing, docs and deploy
 
 **Status:** Phase 6 deliverables done locally. The site is live at
