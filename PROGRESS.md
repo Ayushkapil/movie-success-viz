@@ -24,6 +24,10 @@ SVG: 19 figures, 57 files in `docs/figures/`. Type check and tests (77) pass.
     margin raised to 44 px, the same as views 07, 08 and 10.
   - View 11: the month panel's last tick (12) ran into the runtime panel's first (80).
     The gap between panels went from 16 to 32 px.
+- Live-site check after the deploy found two smaller nits, also fixed:
+  - View 12: the x-axis title overhung the chart by 1.5 px. Bottom margin 42 to 44 px.
+  - View 11: on narrow screens the budget ticks $10M and $100M nearly touched. When the
+    decades sit under 44 px apart, only every other one is named ($1M, $100M).
 
 ### Next step
 
