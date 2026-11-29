@@ -25,6 +25,16 @@ SIZE_BUDGETS = {
     "meta.json": 20 * 1024,
 }
 
+NEW_SIZE_BUDGETS = {
+    "view06_month.json": 20 * 1024,
+    "extension_films.json": 1024 * 1024,
+    "view09_studios.json": 20 * 1024,
+    "ml_revenue.json": 600 * 1024,
+    "ml_drivers.json": 50 * 1024,
+    "ml_hit.json": 100 * 1024,
+    "ml_predictor.json": 300 * 1024,
+}
+
 
 def load(name: str):
     path = OUT_DIR / name
@@ -50,6 +60,112 @@ def assert_columns(films: dict, expected: list[str], count: int, where: str) -> 
     assert list(films) == expected, f"{where} columns are {list(films)}"
     lengths = {column: len(values) for column, values in films.items()}
     assert set(lengths.values()) == {count}, f"{where} column lengths differ: {lengths}"
+
+
+def check_extension(meta: dict, v5: dict) -> None:
+    """Checks for the extension views and the ML outputs."""
+    new = {name: load(name) for name in NEW_SIZE_BUDGETS}
+    for name, payload in new.items():
+        assert_no_nulls(payload, name)
+        size = (OUT_DIR / name).stat().st_size
+        assert size < NEW_SIZE_BUDGETS[name], f"{name} is {size:,} bytes"
+    financial_count = meta["film_sets"]["financial"]["films"]
+    assert set(meta["extension"]["outputs"]) | set(meta["ml"]["outputs"]) == set(new)
+
+    # View 06
+    v6 = new["view06_month.json"]
+    assert v6["count"] == financial_count and {"slope", "intercept", "r2"} <= set(v6)
+    assert [m["month"] for m in v6["months"]] == list(range(1, 13))
+    assert sum(m["count"] for m in v6["months"]) == financial_count
+    for m in v6["months"]:
+        assert 0 <= m["share_profitable"] <= 1
+        assert 0 < m["relative_p25"] <= m["relative_median"] <= m["relative_p75"], m
+    assert 0 < v6["overall_relative_median"], v6["overall_relative_median"]
+    assert sum(m["revenue_adj_sum"] for m in v6["months"]) > sum(m["revenue_sum"] for m in v6["months"])
+
+    # Extension films (views 07 and 08)
+    ef = new["extension_films.json"]
+    assert_columns(ef["films"], ["id", "title", "year", "genre", "runtime", "vote_average",
+                                 "vote_count"], ef["count"], "extension_films.films")
+    assert ef["min_vote_count"] == meta["thresholds"]["min_vote_count"]
+    assert ef["count"] == meta["vote_count_survivors"]["catalogue"][str(ef["min_vote_count"])]
+    assert min(ef["films"]["vote_count"]) >= ef["min_vote_count"]
+    assert len(set(ef["films"]["id"])) == ef["count"]
+    assert -1 <= ef["pearson_runtime_rating"] <= 1 and -1 <= ef["spearman_logvotes_rating"] <= 1
+    assert sum(b["n"] for b in ef["runtime_bins"]) == ef["count"], "runtime bins miss films"
+    for b in ef["runtime_bins"]:
+        assert b["thin"] == (b["n"] < ef["runtime_min_bin_n"]), b
+        assert b["p25"] <= b["median"] <= b["p75"], b
+    assert len(ef["top_voted"]) == meta["extension"]["thresholds"]["top_voted_n"]
+    votes = [f["vote_count"] for f in ef["top_voted"]]
+    assert votes == sorted(votes, reverse=True)
+
+    # View 09
+    v9 = new["view09_studios.json"]
+    assert v9["count"] == financial_count and len(v9["studios"]) == 12
+    credited = [s["revenue_adj_credited"] for s in v9["studios"]]
+    assert credited == sorted(credited, reverse=True)
+    assert sum(s["share_of_total_adj"] for s in v9["studios"]) <= 1
+    assert "Unknown" not in [s["name"] for s in v9["studios"]]
+    for row in v9["concentration"]:
+        assert 0 < row["top5_share"] <= row["top10_share"] <= 1, row
+    assert [r["decade"] for r in v9["concentration"]] == [1970, 1980, 1990, 2000, 2010]
+
+    # ML: split counts match meta
+    split = meta["ml"]["split"]
+    assert split["train_count"] + split["test_count"] == financial_count
+    rev = new["ml_revenue.json"]
+    assert (rev["train_count"], rev["test_count"]) == (split["train_count"], split["test_count"])
+    assert set(rev["metrics"]) == {"leaky_train", "leaky_test", "honest_train", "honest_test",
+                                   "baseline_test"}
+    for m in rev["metrics"].values():
+        assert set(m) == {"r2", "mae_log", "median_abs_pct_error"} and m["mae_log"] >= 0
+    mp, hp = rev["misleading_points"], rev["honest_points"]
+    assert_columns(mp, ["id", "title", "year", "genre", "actual", "predicted"],
+                   split["train_count"], "ml_revenue.misleading_points")
+    assert_columns(hp, ["id", "title", "year", "genre", "actual", "predicted",
+                        "predicted_leaky", "predicted_baseline"],
+                   split["test_count"], "ml_revenue.honest_points")
+    assert max(mp["year"]) <= split["train_last_year"] < min(hp["year"])
+    assert set(mp["id"]) | set(hp["id"]) <= set(v5["films"]["id"])
+    assert min(mp["predicted"]) > 0 and min(hp["predicted"]) > 0
+
+    # ML drivers
+    dr = new["ml_drivers.json"]
+    for key, extra in [("importance_honest", set()), ("importance_leaky", {"votes"})]:
+        fams = {r["family"] for r in dr[key]}
+        assert fams == {"budget", "year", "month", "runtime", "genre", "studios"} | extra
+        assert all(r["std"] >= 0 for r in dr[key])
+    for key, curve in dr["partial_dependence"].items():
+        assert len(curve["x"]) == len(curve["y"]) and min(curve["y"]) > 0, key
+    assert len(dr["partial_dependence"]["budget"]["x"]) == 30
+    assert dr["partial_dependence"]["month"]["x"] == list(range(1, 13))
+
+    # ML hit
+    hit = new["ml_hit.json"]
+    assert (hit["train_count"], hit["test_count"]) == (split["train_count"], split["test_count"])
+    for key in ["base_rate_train", "base_rate_test", "accuracy_test", "majority_accuracy_test",
+                "roc_auc_test", "brier_test"]:
+        assert 0 <= hit[key] <= 1, key
+    assert hit["majority_accuracy_test"] >= 0.5
+    assert sum(b["n"] for b in hit["calibration"]) == split["test_count"]
+    for b in hit["calibration"]:
+        assert 0 <= b["mean_predicted"] <= 1 and 0 <= b["observed_rate"] <= 1 and b["n"] > 0
+    for f in hit["surprises"]["predicted_hit_but_flopped"]:
+        assert f["prob_hit"] >= 0.5 and f["roi"] < 1 and 0 <= f["prob_hit"] <= 1
+    for f in hit["surprises"]["predicted_flop_but_hit"]:
+        assert f["prob_hit"] < 0.5 and f["roi"] >= hit["hit_roi"] and 0 <= f["prob_hit"] <= 1
+
+    # ML predictor
+    pr = new["ml_predictor.json"]
+    sizes = [len(pr["axes"][k]) for k in pr["index_order"]]
+    cells = math.prod(sizes)
+    assert pr["cells"] == cells == 12 * 9 * 12 * 5 * 2
+    for key in ["p10", "median", "p90", "hit_prob"]:
+        assert len(pr[key]) == cells, key
+    assert all(0 <= p <= 1 for p in pr["hit_prob"])
+    assert all(a <= b <= c for a, b, c in zip(pr["p10"], pr["median"], pr["p90"]))
+    assert pr["fixed"]["year"] == split["train_last_year"]
 
 
 def main() -> None:
@@ -169,15 +285,17 @@ def main() -> None:
     leaked = excluded & (ids5 | {f["id"] for f in v4["films"]})
     assert not leaked, f"excluded films present in money views: {leaked}"
 
+    check_extension(meta, v5)
+
     print("All checks passed.\n")
     print(f"{'branch':<10} {'step':<52} {'rows after':>10} {'dropped':>9}")
     for step in meta["steps"]:
         print(f"{step['branch']:<10} {step['step']:<52} "
               f"{step['rows_after']:>10,} {step['dropped']:>9,}")
     print()
-    for name in SIZE_BUDGETS:
+    for name, budget in {**SIZE_BUDGETS, **NEW_SIZE_BUDGETS}.items():
         size = (OUT_DIR / name).stat().st_size
-        print(f"{name:<22} {size / 1024:>7.1f} KB  (budget {SIZE_BUDGETS[name] / 1024:,.0f} KB)")
+        print(f"{name:<22} {size / 1024:>7.1f} KB  (budget {budget / 1024:,.0f} KB)")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ in `web/public/data/`. The browser never loads the raw dataset.
 ## Requirements
 
 - Python 3.11 or newer (developed on 3.11.5)
-- pandas, pinned in `requirements.txt` (numpy comes with it)
+- pandas and scikit-learn, pinned in `requirements.txt` (numpy and scipy come with them)
 - Network access on the first run only, to download CPI-U from the BLS API
 
 ## Setup
@@ -124,3 +124,39 @@ columns back into row objects.
 - view 04's nominal and adjusted top 25 orderings differ, and every view 04 id is in view 05;
 - no excluded film appears in views 04 or 05, and every exclusion has a reason;
 - every file is within its size budget.
+
+## Extension views and machine learning
+
+`build.py` calls `extension.py` (non-ML views) and `ml.py` (scikit-learn, offline only).
+Their thresholds and rules are saved in `meta.json` under `extension` and `ml`, and the
+existing five view files are unchanged.
+
+| File | Contents | Budget |
+|---|---|---|
+| `view06_month.json` | Per release month: count, revenue sums, median, share profitable, revenue relative to the budget-only fit (median, p25, p75); fit slope, intercept, r2; `overall_relative_median`, the same ratio for all films together (above 1 because flops pull the fit line down), drawn as the reference line | < 20 KB |
+| `extension_films.json` | Catalogue films with at least 50 votes as columns, runtime bins, Pearson and Spearman r, 25 most-voted films (serves views 07 and 08) | < 1 MB |
+| `view09_studios.json` | Top 12 studios by adjusted revenue split equally among a film's companies, top 5 and top 10 share by decade | < 20 KB |
+| `ml_revenue.json` | Metrics, in-sample (leaky) points on the training films, honest points on the test films | < 600 KB |
+| `ml_drivers.json` | Grouped permutation importance (honest and leaky) and partial dependence | < 50 KB |
+| `ml_hit.json` | Hit classifier (roi of 2 or more) metrics, calibration, biggest surprises | < 100 KB |
+| `ml_predictor.json` | Precomputed grid for the "try a film" widget (flat arrays, index order in the file) | < 300 KB |
+
+ML setup (financial set, target `ln(revenue_adj)`):
+
+- **Split:** train on films released up to 2010, test on 2011 and later. Genre and studio
+  lists are taken from the training set only.
+- **Honest features** (known before release): log budget, year, release month, runtime,
+  primary genre one-hot, flags for the top 8 genres, number of companies, and
+  `major_studio` (any of the 10 companies with the most training films).
+- **Leaky features** add `log1p(vote_count)` and `vote_average`, which only exist after
+  release.
+- **Models:** `HistGradientBoostingRegressor` (300 iterations, learning rate 0.05), a
+  `LinearRegression` on log budget as baseline, `HistGradientBoostingClassifier` for hits,
+  and two quantile regressors (0.1, 0.9) for the predictor grid. All use `random_state=0`,
+  and permutation importance uses `RandomState(0)`, so rebuilds are identical.
+- **Predictor grid:** year is fixed at 2010 because tree models cannot extrapolate past
+  their training years. Money in that file is stored in multiples of $10,000.
+
+`validate.py` also checks that each new file exists, fits its size budget, has the
+required keys and equal column lengths, has no NaN, keeps probabilities in 0 to 1, and
+that train and test counts match `meta.json`.

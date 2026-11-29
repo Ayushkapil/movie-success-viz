@@ -34,6 +34,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import extension
+import ml
+
 ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 OUT_DIR = ROOT / "web" / "public" / "data"
@@ -539,6 +542,20 @@ def main() -> None:
     view04 = plain(build_view04(financial))
     view05 = build_view05(financial)
 
+    ext_steps: list[dict] = []
+    ext_films = extension.build_extension_films(catalogue, MIN_VOTE_COUNT, ext_steps)
+    ext_outputs = {
+        "view06_month.json": extension.build_view06(financial),
+        "extension_films.json": ext_films,
+        "view09_studios.json": extension.build_view09(financial),
+    }
+    print("Machine learning")
+    ml_outputs, ml_meta = ml.build_ml(financial)
+    new_sizes = {}
+    for name, payload in {**ext_outputs, **ml_outputs}.items():
+        new_sizes[name] = write_json(name, plain(payload))
+        print(f"  wrote {name:<22} {new_sizes[name] / 1024:>7.1f} KB")
+
     meta = {
         "dataset": DATASET_CITATION,
         "build_timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -608,6 +625,11 @@ def main() -> None:
         "view03": view03_info | {"year_first": view03["year_first"],
                                  "year_last": view03["year_last"]},
         "outputs": {},
+        "extension": extension.extension_meta(
+            MIN_VOTE_COUNT, ext_steps,
+            {"outputs": {n: {"bytes": new_sizes[n]} for n in ext_outputs}},
+        ),
+        "ml": ml_meta | {"outputs": {n: {"bytes": new_sizes[n]} for n in ml_outputs}},
     }
 
     outputs = {
