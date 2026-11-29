@@ -5,6 +5,7 @@ import { Hero } from '@/components/Hero'
 import { Layout } from '@/components/Layout'
 import { Loaded } from '@/components/Loaded'
 import { Methods } from '@/components/Methods'
+import { PartIntro } from '@/components/PartIntro'
 import { ProgressNav, type NavItem } from '@/components/ProgressNav'
 import { Section } from '@/components/Section'
 import { copy } from '@/content/copy'
@@ -17,10 +18,29 @@ const View02Ratings = lazy(() => import('@/views/View02Ratings').then((m) => ({ 
 const View03Genres = lazy(() => import('@/views/View03Genres').then((m) => ({ default: m.View03Genres })))
 const View04Ranking = lazy(() => import('@/views/View04Ranking').then((m) => ({ default: m.View04Ranking })))
 const View05Success = lazy(() => import('@/views/View05Success').then((m) => ({ default: m.View05Success })))
+const View06Month = lazy(() => import('@/views/View06Month').then((m) => ({ default: m.View06Month })))
+const View07Runtime = lazy(() => import('@/views/View07Runtime').then((m) => ({ default: m.View07Runtime })))
+const View08Popularity = lazy(() => import('@/views/View08Popularity').then((m) => ({ default: m.View08Popularity })))
+const View09Studios = lazy(() => import('@/views/View09Studios').then((m) => ({ default: m.View09Studios })))
+const View10Model = lazy(() => import('@/views/View10Model').then((m) => ({ default: m.View10Model })))
+const View11Drivers = lazy(() => import('@/views/View11Drivers').then((m) => ({ default: m.View11Drivers })))
+const View12Hits = lazy(() => import('@/views/View12Hits').then((m) => ({ default: m.View12Hits })))
+const View13Try = lazy(() => import('@/views/View13Try').then((m) => ({ default: m.View13Try })))
+
+const ext = copy.extension
+const viewNav = (v: { id: string; kicker: string; title: string; navLabel: string }): NavItem => ({
+  id: v.id,
+  label: `${v.kicker} ${v.title}`,
+  short: v.navLabel,
+})
 
 const navItems: NavItem[] = [
-  ...Object.values(copy.views).map((v) => ({ id: v.id, label: `${v.kicker} ${v.title}`, short: v.navLabel })),
+  ...Object.values(copy.views).map(viewNav),
   { id: copy.conclusion.id, label: copy.conclusion.title, short: copy.conclusion.navLabel },
+  { id: ext.intro.id, label: ext.intro.title, short: ext.intro.navLabel },
+  ...[ext.views.v06, ext.views.v07, ext.views.v08, ext.views.v09].map(viewNav),
+  { id: ext.modelIntro.id, label: ext.modelIntro.title, short: ext.modelIntro.navLabel },
+  ...[ext.views.v10, ext.views.v11, ext.views.v12, ext.views.v13].map(viewNav),
   { id: copy.methods.id, label: copy.methods.title, short: copy.methods.navLabel },
 ]
 
@@ -47,6 +67,14 @@ export function App() {
   const v04 = useData('view04', near.has(c04.id))
   const v05 = useData('view05', near.has(c05.id))
   const meta = useData('meta')
+  const e = ext.views
+  const v06 = useData('view06', near.has(e.v06.id))
+  const vExt = useData('extension', near.has(e.v07.id) || near.has(e.v08.id))
+  const v09 = useData('view09', near.has(e.v09.id))
+  const mlRevenue = useData('mlRevenue', near.has(e.v10.id))
+  const mlDrivers = useData('mlDrivers', near.has(e.v11.id))
+  const mlHit = useData('mlHit', near.has(e.v12.id))
+  const mlPredictor = useData('mlPredictor', near.has(e.v13.id))
 
   const genreColor = useMemo(
     () => (v03.status === 'ready' ? makeGenreColor(v03.data.genres) : () => OTHER_GRAY),
@@ -106,6 +134,72 @@ export function App() {
             }
           />
           <Conclusion onEnter={onEnter} />
+          <PartIntro copy={ext.intro} onEnter={onEnter} />
+          <Section
+            copy={e.v06}
+            state={v06}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View06Month data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v07}
+            state={vExt}
+            withToggle={false}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View07Runtime data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v08}
+            state={vExt}
+            withToggle={false}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View08Popularity data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v09}
+            state={v09}
+            withToggle={false}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View09Studios data={data} mode={mode} annotate={annotate} />}
+          />
+          <Loaded state={meta}>{(m) => <PartIntro copy={{ ...ext.modelIntro, paragraphs: ext.modelIntro.paragraphs(m) }} onEnter={onEnter} />}</Loaded>
+          <Section
+            copy={e.v10}
+            state={mlRevenue}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View10Model data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v11}
+            state={mlDrivers}
+            withToggle={false}
+            tall
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View11Drivers data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v12}
+            state={mlHit}
+            withToggle={false}
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View12Hits data={data} mode={mode} annotate={annotate} />}
+          />
+          <Section
+            copy={e.v13}
+            state={mlPredictor}
+            withToggle={false}
+            tall
+            onEnter={onEnter}
+            onNear={onNear}
+            chart={(data, mode, annotate) => <View13Try data={data} mode={mode} annotate={annotate} />}
+          />
           <Loaded state={meta}>{(data) => <Methods meta={data} onEnter={onEnter} />}</Loaded>
         </Layout>
       </GenreListContext.Provider>

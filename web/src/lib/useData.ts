@@ -2,6 +2,13 @@ import { useEffect, useState } from 'react'
 import type {
   Columns,
   DataMap,
+  ExtensionData,
+  ExtensionFilm,
+  ExtensionRaw,
+  HonestPoint,
+  MisleadingPoint,
+  MlRevenueData,
+  MlRevenueRaw,
   View01Data,
   View01Film,
   View01Raw,
@@ -70,6 +77,36 @@ export function decodeView05(raw: unknown): View05Data {
   return { ...r, films: columnsToRows(r.films, r.count, VIEW05_COLUMNS) }
 }
 
+const EXTENSION_COLUMNS = [
+  'id', 'title', 'year', 'genre', 'runtime', 'vote_average', 'vote_count',
+] as const satisfies readonly (keyof ExtensionFilm)[]
+
+const MISLEADING_COLUMNS = [
+  'id', 'title', 'year', 'genre', 'actual', 'predicted',
+] as const satisfies readonly (keyof MisleadingPoint)[]
+
+const HONEST_COLUMNS = [
+  ...MISLEADING_COLUMNS, 'predicted_leaky', 'predicted_baseline',
+] as const satisfies readonly (keyof HonestPoint)[]
+
+export function decodeExtension(raw: unknown): ExtensionData {
+  const r = expectKeys(
+    raw,
+    ['count', 'min_vote_count', 'runtime_min_bin_n', 'pearson_runtime_rating', 'spearman_logvotes_rating', 'runtime_bins', 'top_voted', 'films'],
+    'extension',
+  ) as unknown as ExtensionRaw
+  return { ...r, films: columnsToRows(r.films, r.count, EXTENSION_COLUMNS) }
+}
+
+export function decodeMlRevenue(raw: unknown): MlRevenueData {
+  const r = expectKeys(raw, ['train_count', 'test_count', 'metrics', 'misleading_points', 'honest_points'], 'mlRevenue') as unknown as MlRevenueRaw
+  return {
+    ...r,
+    misleading_points: columnsToRows(r.misleading_points, r.train_count, MISLEADING_COLUMNS),
+    honest_points: columnsToRows(r.honest_points, r.test_count, HONEST_COLUMNS),
+  }
+}
+
 function decodeAs<K extends keyof DataMap>(keys: readonly string[], file: string) {
   return (raw: unknown) => expectKeys(raw, keys, file) as unknown as DataMap[K]
 }
@@ -91,6 +128,28 @@ export const SOURCES: { [K in keyof DataMap]: Source<K> } = {
     decode: decodeAs<'view04'>(['top_n', 'cpi_base_year', 'films'], 'view04'),
   },
   view05: { file: 'view05_films.json', decode: decodeView05 },
+  view06: {
+    file: 'view06_month.json',
+    decode: decodeAs<'view06'>(['count', 'slope', 'intercept', 'r2', 'months'], 'view06'),
+  },
+  extension: { file: 'extension_films.json', decode: decodeExtension },
+  view09: {
+    file: 'view09_studios.json',
+    decode: decodeAs<'view09'>(['count', 'unknown_films', 'total_revenue_adj', 'studios', 'concentration'], 'view09'),
+  },
+  mlRevenue: { file: 'ml_revenue.json', decode: decodeMlRevenue },
+  mlDrivers: {
+    file: 'ml_drivers.json',
+    decode: decodeAs<'mlDrivers'>(['importance_honest', 'importance_leaky', 'partial_dependence'], 'mlDrivers'),
+  },
+  mlHit: {
+    file: 'ml_hit.json',
+    decode: decodeAs<'mlHit'>(['hit_roi', 'calibration', 'surprises', 'roc_auc_test'], 'mlHit'),
+  },
+  mlPredictor: {
+    file: 'ml_predictor.json',
+    decode: decodeAs<'mlPredictor'>(['index_order', 'axes', 'money_unit', 'cells', 'p10', 'median', 'p90', 'hit_prob'], 'mlPredictor'),
+  },
   meta: {
     file: 'meta.json',
     decode: decodeAs<'meta'>(['dataset', 'steps', 'film_sets', 'thresholds', 'cpi'], 'meta'),

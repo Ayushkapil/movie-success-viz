@@ -136,6 +136,241 @@ export interface View05Data {
   films: View05Film[]
 }
 
+// Beyond the proposal (brief Part F). Views 06 to 09 have no model.
+
+// View 06: release month (financial set)
+
+export interface View06Month {
+  month: number
+  count: number
+  /** Nominal total, the figure as often published. */
+  revenue_sum: number
+  revenue_adj_sum: number
+  median_revenue_adj: number
+  share_profitable: number
+  /** Revenue relative to what the budget fit predicts, 1 = as expected. */
+  relative_median: number
+  relative_p25: number
+  relative_p75: number
+}
+
+export interface View06Data {
+  count: number
+  /** Least squares of ln(revenue_adj) on ln(budget_adj). */
+  slope: number
+  intercept: number
+  r2: number
+  /** Median relative revenue over all films; the fit line sits below the typical film. */
+  overall_relative_median: number
+  months: View06Month[]
+}
+
+// Views 07 and 08: runtime and popularity vs rating (catalogue films with enough votes)
+
+export interface RuntimeBin {
+  lo: number
+  hi: number
+  /** The first bin also holds every shorter film, the last every longer one. */
+  open_low: boolean
+  open_high: boolean
+  n: number
+  mean: number
+  median: number
+  p25: number
+  p75: number
+  /** Fewer films than runtime_min_bin_n. */
+  thin: boolean
+}
+
+export interface TopVotedFilm {
+  id: number
+  title: string
+  year: number
+  vote_count: number
+  vote_average: number
+  /** Rank by rating within the extension film set, 1 = highest. */
+  rating_rank: number
+}
+
+export interface ExtensionFilm {
+  id: number
+  title: string
+  year: number
+  genre: string
+  runtime: number
+  vote_average: number
+  vote_count: number
+}
+
+export interface ExtensionRaw {
+  count: number
+  min_vote_count: number
+  runtime_min_bin_n: number
+  pearson_runtime_rating: number
+  spearman_logvotes_rating: number
+  runtime_bins: RuntimeBin[]
+  top_voted: TopVotedFilm[]
+  films: Columns<ExtensionFilm>
+}
+
+export type ExtensionData = Omit<ExtensionRaw, 'films'> & { films: ExtensionFilm[] }
+
+// View 09: studios (financial set)
+
+export interface Studio {
+  name: string
+  films: number
+  /** Revenue split equally among each film's companies. */
+  revenue_credited: number
+  revenue_adj_credited: number
+  share_of_total_adj: number
+  median_revenue_adj_per_film: number
+}
+
+export interface StudioDecade {
+  decade: number
+  films: number
+  /** The decade is not complete in the data. */
+  partial: boolean
+  top5_share: number
+  top10_share: number
+}
+
+export interface View09Data {
+  count: number
+  unknown_films: number
+  unknown_share_of_total_adj: number
+  total_revenue_adj: number
+  studios: Studio[]
+  concentration: StudioDecade[]
+}
+
+// Views 10 to 13: model outputs from data/ml.py. Train on films up to 2010, test after.
+
+export interface ModelScore {
+  r2: number
+  /** Mean absolute error of ln(revenue_adj). */
+  mae_log: number
+  median_abs_pct_error: number
+}
+
+export interface MisleadingPoint {
+  id: number
+  title: string
+  year: number
+  genre: string
+  actual: number
+  predicted: number
+}
+
+export interface HonestPoint extends MisleadingPoint {
+  predicted_leaky: number
+  predicted_baseline: number
+}
+
+export interface MlRevenueRaw {
+  train_count: number
+  test_count: number
+  metrics: {
+    leaky_train: ModelScore
+    leaky_test: ModelScore
+    honest_train: ModelScore
+    honest_test: ModelScore
+    baseline_test: ModelScore
+  }
+  /** Training films, scored by the leaky model that saw them. */
+  misleading_points: Columns<MisleadingPoint>
+  /** Test films, scored by the honest model that never saw them. */
+  honest_points: Columns<HonestPoint>
+}
+
+export type MlRevenueData = Omit<MlRevenueRaw, 'misleading_points' | 'honest_points'> & {
+  misleading_points: MisleadingPoint[]
+  honest_points: HonestPoint[]
+}
+
+export interface Importance {
+  family: string
+  mean: number
+  std: number
+}
+
+export interface Dependence<X> {
+  x: X[]
+  /** Predicted revenue in CPI-adjusted dollars. */
+  y: number[]
+}
+
+export interface MlDriversData {
+  importance_honest: Importance[]
+  importance_leaky: Importance[]
+  partial_dependence: {
+    budget: Dependence<number>
+    month: Dependence<number>
+    runtime: Dependence<number>
+    year: Dependence<number>
+    genre: Dependence<string>
+  }
+}
+
+export interface CalibrationBin {
+  bin_lo: number
+  bin_hi: number
+  mean_predicted: number
+  observed_rate: number
+  n: number
+}
+
+export interface SurpriseFilm {
+  id: number
+  title: string
+  year: number
+  genre: string
+  prob_hit: number
+  roi: number
+  budget_adj: number
+  revenue_adj: number
+}
+
+export interface MlHitData {
+  train_count: number
+  test_count: number
+  /** A hit earns at least this multiple of its budget. */
+  hit_roi: number
+  base_rate_train: number
+  base_rate_test: number
+  accuracy_test: number
+  /** Accuracy of always guessing the more common outcome. */
+  majority_accuracy_test: number
+  roc_auc_test: number
+  brier_test: number
+  calibration: CalibrationBin[]
+  surprises: {
+    predicted_hit_but_flopped: SurpriseFilm[]
+    predicted_flop_but_hit: SurpriseFilm[]
+  }
+}
+
+export interface MlPredictorData {
+  /** Axis names from slowest to fastest varying in the flat arrays. */
+  index_order: string[]
+  axes: {
+    budget: number[]
+    genre: string[]
+    month: number[]
+    runtime: number[]
+    major_studio: number[]
+  }
+  fixed: { year: number; n_companies: number }
+  /** p10, median and p90 are in units of this many CPI-adjusted dollars. */
+  money_unit: number
+  cells: number
+  p10: number[]
+  median: number[]
+  p90: number[]
+  hit_prob: number[]
+}
+
 // meta.json
 
 export interface PipelineStep {
@@ -209,6 +444,89 @@ export interface Meta {
     year_last: number
   }
   outputs: Record<string, { bytes: number }>
+  extension: ExtensionMeta
+  ml: MlMeta
+}
+
+/** A filter step of the extension or the model split. */
+export interface ExtraStep {
+  step: string
+  rows_before: number
+  rows_after: number
+  dropped: number
+}
+
+export interface ExtensionMeta {
+  steps: ExtraStep[]
+  thresholds: {
+    extension_films_min_vote_count: number
+    runtime_bin_start: number
+    runtime_bin_end: number
+    runtime_bin_width: number
+    runtime_min_bin_n: number
+    top_voted_n: number
+    studio_top_n: number
+    concentration_decades: number[]
+    concentration_tops: number[]
+  }
+  rules: {
+    month_fit: string
+    month_revenue_sum: string
+    runtime_bins: string
+    spearman: string
+    top_voted_rank: string
+    studio_split: string
+  }
+  outputs: Record<string, { bytes: number }>
+}
+
+export interface MlMeta {
+  steps: ExtraStep[]
+  split: {
+    train_last_year: number
+    train_count: number
+    test_count: number
+    test_first_year: number
+    test_last_year: number
+    rule: string
+  }
+  seed: number
+  target: string
+  models: {
+    regressor: { type: string; max_iter: number; learning_rate: number; random_state: number }
+    classifier: { type: string; random_state: number; label: string }
+    quantiles: { type: string; loss: string; quantiles: number[]; max_iter: number; learning_rate: number; random_state: number }
+    baseline: { type: string; features: string[] }
+  }
+  features: {
+    honest: string[]
+    leaky: string[]
+    top_genres: string[]
+    major_companies: string[]
+    definition: string
+    major_studio: string
+    genre: string
+  }
+  importance: { method: string }
+  partial_dependence: string
+  hit: {
+    threshold_roi: number
+    flop_roi: number
+    probability_threshold: number
+    calibration_bins: number
+    surprises_n: number
+  }
+  predictor: {
+    fixed_year: number
+    year_note: string
+    genre_rule: string
+    company_count: string
+    money_unit: number
+    money_note: string
+    quantiles: string
+    quantile_crossings_fixed: number
+  }
+  outputs: Record<string, { bytes: number }>
 }
 
 /** Everything the page loads, keyed by the name the loader uses. */
@@ -218,5 +536,12 @@ export interface DataMap {
   view03: View03Data
   view04: View04Data
   view05: View05Data
+  view06: View06Data
+  extension: ExtensionData
+  view09: View09Data
+  mlRevenue: MlRevenueData
+  mlDrivers: MlDriversData
+  mlHit: MlHitData
+  mlPredictor: MlPredictorData
   meta: Meta
 }

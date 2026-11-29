@@ -10,7 +10,22 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { SOURCES } from '@/lib/useData'
-import type { DataMap, Meta, View01Raw, View02Data, View03Data, View04Data, View05Raw } from './data'
+import type {
+  DataMap,
+  ExtensionRaw,
+  Meta,
+  MlDriversData,
+  MlHitData,
+  MlPredictorData,
+  MlRevenueRaw,
+  View01Raw,
+  View02Data,
+  View03Data,
+  View04Data,
+  View05Raw,
+  View06Data,
+  View09Data,
+} from './data'
 
 type Leaf = 'number' | 'string' | 'boolean'
 
@@ -146,7 +161,115 @@ const view05: Schema<View05Raw> = {
   },
 }
 
+const B = 'boolean' as const
+
+const view06: Schema<View06Data> = {
+  count: N,
+  slope: N,
+  intercept: N,
+  r2: N,
+  overall_relative_median: N,
+  months: {
+    array: {
+      month: N,
+      count: N,
+      revenue_sum: N,
+      revenue_adj_sum: N,
+      median_revenue_adj: N,
+      share_profitable: N,
+      relative_median: N,
+      relative_p25: N,
+      relative_p75: N,
+    },
+  },
+}
+
+const extension: Schema<ExtensionRaw> = {
+  count: N,
+  min_vote_count: N,
+  runtime_min_bin_n: N,
+  pearson_runtime_rating: N,
+  spearman_logvotes_rating: N,
+  runtime_bins: {
+    array: { lo: N, hi: N, open_low: B, open_high: B, n: N, mean: N, median: N, p25: N, p75: N, thin: B },
+  },
+  top_voted: { array: { id: N, title: S, year: N, vote_count: N, vote_average: N, rating_rank: N } },
+  films: { id: nums, title: strs, year: nums, genre: strs, runtime: nums, vote_average: nums, vote_count: nums },
+}
+
+const view09: Schema<View09Data> = {
+  count: N,
+  unknown_films: N,
+  unknown_share_of_total_adj: N,
+  total_revenue_adj: N,
+  studios: {
+    array: {
+      name: S,
+      films: N,
+      revenue_credited: N,
+      revenue_adj_credited: N,
+      share_of_total_adj: N,
+      median_revenue_adj_per_film: N,
+    },
+  },
+  concentration: { array: { decade: N, films: N, partial: B, top5_share: N, top10_share: N } },
+}
+
+const score = { r2: N, mae_log: N, median_abs_pct_error: N }
+const pointColumns = { id: nums, title: strs, year: nums, genre: strs, actual: nums, predicted: nums }
+
+const mlRevenue: Schema<MlRevenueRaw> = {
+  train_count: N,
+  test_count: N,
+  metrics: { leaky_train: score, leaky_test: score, honest_train: score, honest_test: score, baseline_test: score },
+  misleading_points: pointColumns,
+  honest_points: { ...pointColumns, predicted_leaky: nums, predicted_baseline: nums },
+}
+
+const importance = { array: { family: S, mean: N, std: N } }
+
+const mlDrivers: Schema<MlDriversData> = {
+  importance_honest: importance,
+  importance_leaky: importance,
+  partial_dependence: {
+    budget: { x: nums, y: nums },
+    month: { x: nums, y: nums },
+    runtime: { x: nums, y: nums },
+    year: { x: nums, y: nums },
+    genre: { x: strs, y: nums },
+  },
+}
+
+const surprise = { array: { id: N, title: S, year: N, genre: S, prob_hit: N, roi: N, budget_adj: N, revenue_adj: N } }
+
+const mlHit: Schema<MlHitData> = {
+  train_count: N,
+  test_count: N,
+  hit_roi: N,
+  base_rate_train: N,
+  base_rate_test: N,
+  accuracy_test: N,
+  majority_accuracy_test: N,
+  roc_auc_test: N,
+  brier_test: N,
+  calibration: { array: { bin_lo: N, bin_hi: N, mean_predicted: N, observed_rate: N, n: N } },
+  surprises: { predicted_hit_but_flopped: surprise, predicted_flop_but_hit: surprise },
+}
+
+const mlPredictor: Schema<MlPredictorData> = {
+  index_order: strs,
+  axes: { budget: nums, genre: strs, month: nums, runtime: nums, major_studio: nums },
+  fixed: { year: N, n_companies: N },
+  money_unit: N,
+  cells: N,
+  p10: nums,
+  median: nums,
+  p90: nums,
+  hit_prob: nums,
+}
+
 const filmSet = { films: N, used_by: strs, description: S }
+const extraStep = { step: S, rows_before: N, rows_after: N, dropped: N }
 
 const meta: Schema<Meta> = {
   dataset: { name: S, author: S, source: S, license: S, file: S },
@@ -194,9 +317,66 @@ const meta: Schema<Meta> = {
     year_last: N,
   },
   outputs: { record: { bytes: N } },
+  extension: {
+    steps: { array: extraStep },
+    thresholds: {
+      extension_films_min_vote_count: N,
+      runtime_bin_start: N,
+      runtime_bin_end: N,
+      runtime_bin_width: N,
+      runtime_min_bin_n: N,
+      top_voted_n: N,
+      studio_top_n: N,
+      concentration_decades: nums,
+      concentration_tops: nums,
+    },
+    rules: { month_fit: S, month_revenue_sum: S, runtime_bins: S, spearman: S, top_voted_rank: S, studio_split: S },
+    outputs: { record: { bytes: N } },
+  },
+  ml: {
+    steps: { array: extraStep },
+    split: { train_last_year: N, train_count: N, test_count: N, test_first_year: N, test_last_year: N, rule: S },
+    seed: N,
+    target: S,
+    models: {
+      regressor: { type: S, max_iter: N, learning_rate: N, random_state: N },
+      classifier: { type: S, random_state: N, label: S },
+      quantiles: { type: S, loss: S, quantiles: nums, max_iter: N, learning_rate: N, random_state: N },
+      baseline: { type: S, features: strs },
+    },
+    features: { honest: strs, leaky: strs, top_genres: strs, major_companies: strs, definition: S, major_studio: S, genre: S },
+    importance: { method: S },
+    partial_dependence: S,
+    hit: { threshold_roi: N, flop_roi: N, probability_threshold: N, calibration_bins: N, surprises_n: N },
+    predictor: {
+      fixed_year: N,
+      year_note: S,
+      genre_rule: S,
+      company_count: S,
+      money_unit: N,
+      money_note: S,
+      quantiles: S,
+      quantile_crossings_fixed: N,
+    },
+    outputs: { record: { bytes: N } },
+  },
 }
 
-const schemas: { [K in keyof DataMap]: AnySchema } = { view01, view02, view03, view04, view05, meta }
+const schemas: { [K in keyof DataMap]: AnySchema } = {
+  view01,
+  view02,
+  view03,
+  view04,
+  view05,
+  view06,
+  extension,
+  view09,
+  mlRevenue,
+  mlDrivers,
+  mlHit,
+  mlPredictor,
+  meta,
+}
 
 function readRaw(key: keyof DataMap): unknown {
   const path = fileURLToPath(new URL(`../../public/data/${SOURCES[key].file}`, import.meta.url))
@@ -216,6 +396,13 @@ describe('data contract: each JSON file matches its interface', () => {
       for (const [name, column] of Object.entries(raw.films)) {
         expect(column.length, `${key}.films.${name}`).toBe(raw.count)
       }
+    }
+    const ml = readRaw('mlRevenue') as MlRevenueRaw
+    for (const [name, column] of Object.entries(ml.misleading_points)) {
+      expect(column.length, `misleading_points.${name}`).toBe(ml.train_count)
+    }
+    for (const [name, column] of Object.entries(ml.honest_points)) {
+      expect(column.length, `honest_points.${name}`).toBe(ml.test_count)
     }
   })
 

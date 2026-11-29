@@ -79,6 +79,12 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
         <Heading>{t.rulesTitle}</Heading>
         <List items={t.rules(meta).map((rule) => <li key={rule}>{rule}</li>)} />
 
+        <Heading>{t.extensionTitle}</Heading>
+        <List items={t.extensionRules(meta).map((rule) => <li key={rule}>{rule}</li>)} />
+
+        <Heading>{t.modelTitle}</Heading>
+        <List items={t.modelRules(meta).map((rule) => <li key={rule}>{rule}</li>)} />
+
         <Heading>{t.caveatsTitle}</Heading>
         <List items={t.caveats(meta).map((caveat) => <li key={caveat}>{caveat}</li>)} />
 
