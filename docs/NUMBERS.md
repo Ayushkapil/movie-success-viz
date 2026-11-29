@@ -24,7 +24,7 @@ Data: `view01_scatter.json` (type `View01Data`). Financial film set. Window and 
 | Axis, honest, linear | Revenue axis, adjusted | 0 to max of `films.revenue_adj` | $0 to $9B |
 | Axis, honest, log | Budget axis, adjusted | min and max of `films.budget_adj`, widened to powers of ten | $1K to $10B |
 | Axis, honest, log | Revenue axis, adjusted | min and max of `films.revenue_adj`, widened to powers of ten | $1K to $10B |
-| Tooltip | Title, year, budget, revenue (nominal or adjusted by mode), return on budget | `films.title`, `year`, `budget` or `budget_adj`, `revenue` or `revenue_adj`; return = (`revenue` - `budget`) / `budget` | Return ranges from -100% to 1,288,939% across films |
+| Tooltip | Title, year, budget, revenue (nominal or adjusted by mode), return on budget | `films.title`, `year`, `budget` or `budget_adj`, `revenue` or `revenue_adj`; return = `revenue` / `budget`, a multiple as in view 05 | Return ranges from 0.0x to 12,890.4x across films |
 | Table (hidden, screen reader) | Title, year, genre, budget, revenue, adjusted budget, adjusted revenue, return, one row per film | `films` (all fields) | 5,285 rows |
 
 Check: films with `revenue < budget` counted from rows = 1,562; `stats.films_lost_money` = 1,562. Share = 29.6%.

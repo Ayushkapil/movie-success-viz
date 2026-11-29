@@ -41,8 +41,9 @@ try it.
 
 ### For the team to review
 
-- `docs/NUMBERS.md` flags three inconsistencies: return on budget is a percent in view 01
-  and a multiple in view 05; view 04's step-2 note names different years depending on how
+- Return on budget is now a multiple (revenue / budget, "3.2x") in both view 01 and
+  view 05; view 01 used to show a percent. One formatter, `multiple` in `lib/format.ts`.
+- `docs/NUMBERS.md` notes two other inconsistencies: view 04's step-2 note names different years depending on how
   many bars fit; view 03's stacked maximum (3,259) exceeds the films-per-year peak (1,807)
   because films with several genres count once per genre.
 - `docs/METHODS.md` section 9 lists five places the code differs from the brief.

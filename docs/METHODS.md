@@ -254,7 +254,8 @@ Interactions:
   at full weight. A reset button appears when any is pressed.
 - **Tooltip.** Hover snaps to the nearest visible film within 24 px (Voronoi). Hidden (clipped)
   films do not answer. It shows title, year, a line naming the dollars (nominal or 2024),
-  budget, revenue, and return on budget, `(revenue - budget) / budget` as a percent.
+  budget, revenue, and return on budget, `revenue / budget` as a multiple (for example 3.2x), as in
+  view 05.
 - **Data table** with title, year, genre, nominal and adjusted budget and revenue, and return.
 
 ### 5.2 View 02: How inflated are ratings?
