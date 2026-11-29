@@ -6,7 +6,7 @@ import type { LoadState } from '@/lib/useData'
 import { Loaded } from './Loaded'
 import { ModeBadge } from './ModeBadge'
 import { ModeToggle } from './ModeToggle'
-import { ScrollStep } from './ScrollStep'
+import { Steps } from './Steps'
 
 export interface SectionCopy<T> {
   id: string
@@ -29,17 +29,18 @@ function stepMode(steps: StepCopy[], index: number): Mode {
 }
 
 /**
- * One view: a sticky chart beside (desktop) or above (mobile) a column of scroll steps.
- * The active step drives the mode. On an "explore" step the toggle takes over, starting
- * from the mode the reader just saw; scrolling back to an earlier step hands control
- * back to the scroll. `withToggle` is off for view 05, which has one version only, so it shows neither
- * the toggle nor the mode badge.
+ * One view: the question, a full-width chart with the toggle above it, and a step panel
+ * below it. The active step drives the mode. On an "explore" step the toggle takes over,
+ * starting from the mode the reader just saw; going back to an earlier step hands control
+ * back to the steps. `withToggle` is off for views with one version only (05 and most of
+ * the extension), so they show neither the toggle nor the mode badge.
  */
 export function Section<T>({
   copy,
   state,
   chart,
   withToggle = true,
+  tall = false,
   onEnter,
   onNear,
 }: {
@@ -47,6 +48,8 @@ export function Section<T>({
   state: LoadState<T>
   chart: (data: T, mode: Mode, annotate: boolean) => ReactNode
   withToggle?: boolean
+  /** A taller chart box, for views with several panels or their own controls. */
+  tall?: boolean
   onEnter: (id: string) => void
   /** Called once when the section comes within a screen of the viewport, to start its data loading. */
   onNear?: (id: string) => void
@@ -59,7 +62,7 @@ export function Section<T>({
   // Annotations stay on while exploring, so flipping back to misleading still explains it.
   const annotate = steps[active]?.annotate === true || exploring
 
-  const onActive = useCallback(
+  const select = useCallback(
     (index: number) => {
       setActive(index)
       if (steps[index]?.mode === 'explore') setReaderMode(stepMode(steps, index))
@@ -81,27 +84,25 @@ export function Section<T>({
 
   return (
     <section ref={ref} id={id} aria-labelledby={`${id}-title`} className="border-t border-rule">
-      <header className="mx-auto max-w-[65ch] px-4 pt-20">
-        <p className="tabular text-sm font-semibold text-accent">{copy.kicker}</p>
-        <h2 id={`${id}-title`} className="mt-1 text-3xl leading-tight font-semibold sm:text-4xl">
-          {copy.title}
-        </h2>
-        <p className="mt-3 text-lg text-ink-2">{copy.why}</p>
-      </header>
+      <div className="mx-auto max-w-6xl px-4 pt-16 pb-16">
+        <header className="max-w-[65ch]">
+          <p className="tabular text-sm font-semibold text-accent">{copy.kicker}</p>
+          <h2 id={`${id}-title`} className="mt-1 text-3xl leading-tight font-semibold sm:text-4xl">
+            {copy.title}
+          </h2>
+          <p className="mt-3 text-lg text-ink-2">{copy.why}</p>
+        </header>
 
-      <div className="mx-auto flex max-w-6xl flex-col px-4 lg:grid lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:gap-x-12">
-        <div className="sticky top-0 z-20 flex h-[62vh] lg:z-0 flex-col gap-2 bg-surface py-3 lg:order-2 lg:top-[6vh] lg:h-[88vh] lg:self-start">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {withToggle && (
-              <>
-                <ModeBadge mode={mode} />
-                <ModeToggle mode={mode} locked={!exploring} onChange={setReaderMode} />
-              </>
-            )}
-          </div>
+        <div className="mt-6 flex flex-col gap-2">
+          {withToggle && (
+            <div className="flex flex-wrap items-center gap-2">
+              <ModeBadge mode={mode} />
+              <ModeToggle mode={mode} locked={!exploring} onChange={setReaderMode} />
+            </div>
+          )}
           {/* The caption says what the current version shows, so it doubles as the chart's text summary. */}
-          <figure aria-labelledby={`${id}-title`} aria-describedby={`${id}-caption`} className="m-0 flex min-h-0 flex-1 flex-col gap-2">
-            <div className="relative min-h-0 flex-1">
+          <figure aria-labelledby={`${id}-title`} aria-describedby={`${id}-caption`} className="m-0 flex flex-col gap-2">
+            <div className={['relative', tall ? 'h-[80vh] min-h-[32rem] lg:h-[64vh]' : 'h-[55vh] min-h-[20rem] lg:h-[52vh]'].join(' ')}>
               {near ? (
                 <Suspense fallback={null}>
                   <Loaded state={state}>{(data) => chart(data, mode, annotate)}</Loaded>
@@ -117,12 +118,7 @@ export function Section<T>({
           </figure>
         </div>
 
-        {/* On a phone the chart sits above the steps, so a card slides under it instead of covering the axes. */}
-        <div className="relative z-10 lg:order-1">
-          {steps.map((step, index) => (
-            <ScrollStep key={step.heading} step={step} index={index} active={index === active} onActive={onActive} />
-          ))}
-        </div>
+        <Steps id={id} steps={steps} active={active} onSelect={select} />
       </div>
     </section>
   )

@@ -27,7 +27,7 @@ function ordinal(n: number): string {
   return `${n}${suffix}`
 }
 
-/** A scroll step. `mode` is what the chart shows while the step is active; "explore" hands the toggle to the reader. */
+/** A step under the chart. `mode` is what the chart shows while the step is active; "explore" hands the toggle to the reader. */
 export interface StepCopy {
   heading: string
   body: string
@@ -67,9 +67,15 @@ export const copy = {
     honest: 'Honest redesign',
   } satisfies Record<Mode, string>,
 
+  stepper: {
+    label: 'Steps',
+    back: 'Back',
+    next: 'Next',
+  },
+
   toggle: {
     label: 'Chart version',
-    lockedHint: 'Scrolling picks the version for now. The switch unlocks at the Explore step.',
+    lockedHint: 'The steps below the chart pick the version for now. The switch unlocks at the Explore step.',
     unlockedHint: 'Your turn: switch between the two versions.',
   },
 

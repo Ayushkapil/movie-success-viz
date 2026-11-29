@@ -3,7 +3,7 @@ import type { Mode } from '@/lib/encodings'
 
 const MODES: Mode[] = ['misleading', 'honest']
 
-/** A small padlock, shown while the scroll drives the mode. */
+/** A small padlock, shown while the steps drive the mode. */
 function Padlock() {
   return (
     <svg aria-hidden="true" viewBox="0 0 12 14" className="mx-1.5 h-3.5 w-3 shrink-0 fill-none stroke-current" strokeWidth="1.5">
@@ -15,7 +15,7 @@ function Padlock() {
 
 /**
  * The shared honest/misleading switch, and the only on-screen label of which version is
- * showing (the pressed button). While `locked`, the scroll position drives the mode: the
+ * showing (the pressed button). While `locked`, the active step drives the mode: the
  * switch is drawn in gray with a padlock so it does not look clickable. Unlocked, it
  * takes the accent color and the hint says so, so the hand-over is noticed.
  */
