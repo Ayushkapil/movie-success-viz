@@ -19,7 +19,7 @@ status is in [`PROGRESS.md`](PROGRESS.md). Ideas left out of scope are in
 ```
 data/          Python pipeline (raw inputs go in data/raw/, not committed)
 web/           Vite + React site; the pipeline's JSON output is committed in web/public/data/
-docs/          METHODS.md, NUMBERS.md, and static figures for the report and poster
+docs/          METHODS.md, NUMBERS.md, COPY_REVIEW.md, and static figures for the report and poster
 ```
 
 ## 1. Set up

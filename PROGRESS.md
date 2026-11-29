@@ -53,12 +53,14 @@ try it.
   full range); METHODS 5.1 says why. The step 1 and 2 copy, caption and step 2 annotation
   were rewritten and carry `// TEAM REVIEW`. The other four differences (view 03 panel order,
   view 05 $1.8M floor, view 04 5 to 15 bars, view 01 extra stats) were accepted as they are.
-- The Session 5 copy review (`// TEAM REVIEW` lines) is still open.
+- The Session 5 copy review (`// TEAM REVIEW` lines) is still open. `docs/COPY_REVIEW.md`
+  gathers all 25 marked lines in page order, with their notes, as a checklist.
 
 ### Next step
 
 1. A teammate follows the README from a fresh clone.
-2. Team review of NUMBERS, METHODS and the copy; then write the critique and reflection.
+2. Team review of NUMBERS, METHODS and the copy (`docs/COPY_REVIEW.md`); then write the
+   critique and reflection.
 3. Manual Safari and Firefox check of the live site.
 
 ---
