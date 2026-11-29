@@ -1,13 +1,14 @@
 import { copy } from '@/content/copy'
 import type { Mode } from '@/lib/encodings'
 
-/** Label on the chart naming which version is showing. Same colors in both modes. */
+/**
+ * Announces which version is showing to screen readers when it changes. Visually hidden:
+ * the pressed toggle button already shows the version, and a visible badge beside it
+ * repeated the same words (brief 2.5 names a badge; see PROGRESS.md, Session 8).
+ */
 export function ModeBadge({ mode }: { mode: Mode }) {
   return (
-    <p
-      className="tabular inline-block rounded-sm border border-ink/70 px-2 py-0.5 text-xs font-semibold tracking-wide text-ink uppercase"
-      aria-live="polite"
-    >
+    <p className="sr-only" aria-live="polite">
       {copy.modes[mode]}
     </p>
   )
