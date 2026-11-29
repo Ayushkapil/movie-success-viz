@@ -69,7 +69,8 @@ export const copy = {
 
   toggle: {
     label: 'Chart version',
-    lockedHint: 'Scroll to the last step to take over the toggle.',
+    lockedHint: 'Scrolling picks the version for now. The switch unlocks at the Explore step.',
+    unlockedHint: 'Your turn: switch between the two versions.',
   },
 
   status: {
