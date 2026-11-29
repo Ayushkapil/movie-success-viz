@@ -23,7 +23,7 @@ const halo = { paintOrder: 'stroke', stroke: color.surface, strokeWidth: 4 } as 
 
 export function View06Chart({ data, mode, width, height, annotate = false }: ChartProps<View06Data>) {
   const honest = mode === 'honest'
-  const margin = { top: honest ? 26 : 14, right: 12, bottom: 40, left: width < 480 ? 58 : 68 }
+  const margin = { top: honest ? 26 : 14, right: 12, bottom: 44, left: width < 480 ? 58 : 68 }
   const size = inner({ width, height }, margin)
   const months = data.months
   const extremes = monthExtremes(data)

@@ -21,7 +21,8 @@ const ROW = 18
 const LABEL_W = 92
 const BARS_AXIS = 32
 const PANEL_TITLE = 16
-const PANEL_PAD = { left: 56, leftInner: 8, right: 8, bottom: 24 }
+// leftInner + right is the gap between panels: wide enough that edge tick labels (12 | 80) do not touch.
+const PANEL_PAD = { left: 56, leftInner: 16, right: 16, bottom: 24 }
 const NARROW = 560
 /** Below this many pixels per genre, three-letter names collide. */
 const MIN_GENRE_STEP = 24

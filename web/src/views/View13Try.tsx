@@ -25,7 +25,7 @@ import { axisStyle, type ChartProps, type ViewProps } from './shared'
 
 const t = copy.extension.views.v13
 
-const MARGIN = { top: 22, right: 14, bottom: 42, left: 84 }
+const MARGIN = { top: 22, right: 14, bottom: 44, left: 84 }
 const halo = { paintOrder: 'stroke', stroke: color.surface, strokeWidth: 4 } as const
 
 interface View13ChartProps extends ChartProps<MlPredictorData> {
