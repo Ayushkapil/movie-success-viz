@@ -6,7 +6,7 @@ reflection are written by the team in the report.
 
 Numbers below come from `web/public/data/meta.json` (cited as `meta.<field>`), the other
 JSON files in `web/public/data/`, or constants in the code (cited by file and name). They
-reflect the build stamped `meta.build_timestamp` (2026-11-28T15:15:14+00:00). If the data is
+reflect the build stamped `meta.build_timestamp` (2026-11-29T07:10:50+00:00). If the data is
 rebuilt, `meta.json` is the source of truth, and the on-page methods section reads from it.
 
 ## 1. Data source and license
@@ -85,7 +85,7 @@ Views 02 and 03 use the catalogue because they need no money data.
 
 ### 2.3 Outputs
 
-One file per view plus `meta.json` (`meta.outputs` gives the byte sizes of the five view files).
+One file per view plus `meta.json` (`meta.outputs` gives the byte sizes of the five view files). The extension's files (views 06 to 13) are listed in section 10.4.
 Views 01 and 05 store one array per field (columnar). The web loader (`columnsToRows` in
 `web/src/lib/useData.ts`) turns the arrays back into row objects. It throws if a column is
 missing or has the wrong length.
@@ -106,7 +106,7 @@ for colors.
 ### 2.4 What `validate.py` checks
 
 It reads thresholds back from `meta.json`, so it uses the same values as the build. It stops
-at the first failed assert. The checks are:
+at the first failed assert. The checks below cover views 01 to 05 and `meta.json`. The checks for the extension files are in section 10.4. They are:
 
 - No null, NaN or infinity anywhere in any output file.
 - Each file is under its size budget (table above).
@@ -199,8 +199,8 @@ for a given film.
 
 ## 5. Views
 
-Every view has a "Misleading" encoding and an "Honest" encoding of the same rows, except view 05
-(no misleading mode). The two modes differ only in the functions in `web/src/lib/encodings.ts`.
+Every view in this section has a "Misleading" encoding and an "Honest" encoding of the same rows, except view 05
+(no misleading mode). Views 06 to 13 are in section 10. The two modes differ only in the functions in `web/src/lib/encodings.ts`.
 Those functions take a mode and summary values and return scale domains, ranges and axis
 settings. They never filter, sort or change data rows (file header comment). The summary
 values they use are computed from the same rows in both modes. Section 7 covers the tests.
@@ -428,7 +428,7 @@ Source: `web/src/lib/theme.ts`.
   It also says that three of the slots are below 3:1 contrast on the surface (the comment names
   "slots 3, 4 and 5"), so charts using them also carry visible labels or a data table.
 - **Where genre color is used.** Views 01 and 03 (marks, legend, tooltip swatches). Views 02, 04
-  and 05 use gray and the accent color only.
+  and 05 use gray and the accent color only, as do views 06 to 13 (section 10.5).
 - **UI colors** (ink, surface, rule, accent) come from CSS variables in `index.css`.
 
 ## 7. Guarantees and how they are enforced
@@ -440,7 +440,8 @@ Source: `web/src/lib/theme.ts`.
 | Encoding facts hold (zero baselines, shared scales, windows) | `web/src/lib/lib.test.ts`. It tests, per view: honest view 01 starts both axes at zero in adjusted dollars; honest log covers every film on whole powers of ten; the misleading window is nominal, linear and clips; the window hides almost every film that lost money; view 02 baseline and zoom; view 03 panel counts, shared y scale, same year range in both modes, and that the annotated genre is never `Other`; view 04 shares one x domain across modes; view 04 visible bar counts; view 05 domains and success rules. It also tests the genre palette (slot order, gray for `Other` and unknown genres), `columnsToRows`, and number formatting. |
 | No hardcoded numbers in text | A rule in the header of `web/src/content/copy.ts`: every number in the copy comes from data or `meta.json` through function arguments. This is a convention. No automated test checks it. Some static prose contains scale constants such as "0 to 10". The current rising genre, the leaders, the overlap counts, the window counts and the methods figures are computed at render time. |
 | Colors never change between modes | Section 6. `makeGenreColor` takes only the genre list. No color argument exists in any encoding function. |
-| Data files are consistent with the build | `data/validate.py` (section 2.4). |
+| Data files are consistent with the build | `data/validate.py` (section 2.4; extension files in section 10.4). |
+| Tests for views 06 to 13 | Section 10.6. |
 | The excluded-film list cannot go stale | `build.py` stops if an entry in `EXCLUDED_FILMS` does not match the data. `validate.py` checks that no excluded film appears in views 04 or 05. |
 | Reduced motion | `MotionConfig reducedMotion="user"` in `web/src/App.tsx`. |
 
@@ -499,3 +500,292 @@ team decided for each.
 - **View 01 stats** (brief 1.3): accepted by the team. The brief lists Pearson r and r squared
   for nominal and log-log. The JSON also has adjusted and adjusted log-log variants, which
   honest mode uses.
+
+## 10. Extension: views 06 to 13
+
+Views 06 to 13 sit after the conclusion, under a heading that says they go beyond the
+approved proposal (`PROJECT_BRIEF_FULL.md`, Part F). Views 01 to 05, the steps in section 2.2,
+`meta.steps` and the five original output files are unchanged. The extension adds files and
+checks, listed here. Extension figures are in `meta.extension` and `meta.ml`, the new files in
+`web/public/data/`, and constants in `data/extension.py` and `data/ml.py`.
+
+### 10.1 Film sets and filters
+
+| View | Film set | Extra filter |
+|---|---|---|
+| 06 Release month | Financial set, 5,285 films | None (`view06_month.json`, `count`) |
+| 07 Runtime and rating | Catalogue films with at least 50 votes, 9,085 films | `extension_films_min_vote_count` 50, the same threshold as view 02 (`meta.extension.steps`: 41,515 to 9,085, dropped 32,430) |
+| 08 Votes and rating | Same 9,085 films as view 07 (`extension_films.json`) | None |
+| 09 Studios | Financial set, 5,285 films | None |
+| 10 to 13 | Financial set, split by release year (section 10.3) | Train 3,900 films, test 1,385 (`meta.ml.split`) |
+
+Views 07 and 08 round `vote_average` to 1 decimal and sort by `id` (`build_extension_films`).
+The release month in view 06 comes from `release_date`. The step log for the extension is kept
+in `meta.extension.steps` and `meta.ml.steps`, separate from `meta.steps`.
+
+### 10.2 What `extension.py` computes
+
+| Output | Contents |
+|---|---|
+| `view06_month.json` | `slope` 0.9528, `intercept` 1.301, `r2` 0.4134: least squares of `ln(revenue_adj)` on `ln(budget_adj)` over all 5,285 films (`np.polyfit`, r2 as 1 minus residual over total sum of squares). `overall_relative_median` 1.28. `months`: 12 rows with `count`, `revenue_sum` (nominal), `revenue_adj_sum`, `median_revenue_adj`, `share_profitable` (revenue above budget), and `relative_median`, `relative_p25`, `relative_p75` |
+| `extension_films.json` | `pearson_runtime_rating` 0.2329; `spearman_logvotes_rating` 0.148 (Pearson on ranks of `log10(vote_count)` and `vote_average`); `runtime_bins`; `top_voted`; `films` (columns `id, title, year, genre, runtime, vote_average, vote_count`) |
+| `view09_studios.json` | `studios` (top 12), `concentration` by decade, `unknown_films` 151, `unknown_share_of_total_adj` 0.0016, `total_revenue_adj` 919,066,891,479 |
+
+How they are computed:
+
+- **Relative revenue (view 06).** `relative = exp(residual)` of the fit above: a film's revenue
+  divided by the revenue its budget predicts, 1.0 on the fit line. Each month's
+  `relative_median`, `relative_p25` and `relative_p75` are quantiles of that ratio for the
+  month's films. The all-films median is `overall_relative_median` (`meta.extension.rules.month_fit`).
+- **Runtime bins (view 07).** 10-minute bins from 60 to 210 (`RUNTIME_BIN_START`,
+  `RUNTIME_BIN_END`, `RUNTIME_BIN_WIDTH`), 15 bins. The first (60 to 70) holds every film under 70
+  minutes, the last (200 to 210) every film of 200 minutes or more (`open_low`, `open_high`).
+  Each bin has `n`, `mean`, `median`, `p25`, `p75` of `vote_average`. A bin with fewer than 30 films
+  is flagged `thin` (`RUNTIME_MIN_BIN_N`): one bin, 190 to 200 minutes, 18 films.
+- **Top voted (view 08).** The 25 films with the most votes (`TOP_VOTED_N`, ties by id), each with
+  `rating_rank`: rank by `vote_average` among the 9,085 films, 1 = highest, ties share the lowest
+  rank. Examples: Inception 65, The Dark Knight 15, Avatar 1,527.
+- **Studio split (view 09).** Each film's nominal and adjusted revenue is divided equally among
+  its listed production companies. A company repeated within one film counts once. A film with
+  no company is credited to `Unknown` (`credit_table`). `Unknown` is left out of the top 12 and
+  the concentration shares, and its share is reported separately. The 12 studios are the
+  largest by credited adjusted revenue (`STUDIO_TOP_N`, ties by name). `share_of_total_adj`
+  divides by all adjusted revenue including `Unknown`. `median_revenue_adj_per_film` is the
+  median of the full, unsplit adjusted revenue of the company's films.
+- **Concentration (view 09).** For the decades 1970, 1980, 1990, 2000, 2010 (`DECADES`), the
+  share of that decade's adjusted revenue credited to the top 5 and top 10 companies of the
+  decade (`CONCENTRATION_TOPS`). The 2010 decade is marked `partial`: the data ends in 2017.
+  Top 5 runs from 0.4736 (1970s) to 0.1503 (2000s) and 0.1746 (2010s so far); top 10 from 0.6137 to
+  0.2561 and 0.2717 (`concentration`).
+
+### 10.3 Machine learning (`data/ml.py`)
+
+Models are fitted only in `data/ml.py` with scikit-learn, a pipeline-only dependency. The site
+loads the resulting JSON and contains no model code. Every model uses `random_state` 0 (`SEED`).
+
+| Item | Value (`meta.ml`, constant) |
+|---|---|
+| Target | `ln(revenue_adj)` (`meta.ml.target`) |
+| Split | Time based. Train: release year up to 2010 (`TRAIN_LAST_YEAR`), 3,900 films. Test: 2011 to 2017, 1,385 films. The test set is not used for fitting, the genre list or the studio list (`meta.ml.split.rule`) |
+| Regressor | `HistGradientBoostingRegressor`, `max_iter` 300, `learning_rate` 0.05 (`REG_PARAMS`), other settings at the library default |
+| Baseline | `LinearRegression` on `log_budget` alone |
+| Classifier | `HistGradientBoostingClassifier`, library defaults, `random_state` 0 |
+| Quantile models | Two `HistGradientBoostingRegressor` with `loss="quantile"`, quantiles 0.1 and 0.9, same `REG_PARAMS` |
+
+Features (`meta.ml.features`, `feature_names`, `make_features`):
+
+- **Honest set, 23 columns, known before release:** `log_budget` (log of `budget_adj`), `year`,
+  `month`, `runtime`, `primary_*` (one-hot of the first listed genre among the training set's top 8
+  genres, else `primary_Other`), `has_*` (flag for each of the top 8 genres the film lists),
+  `n_companies` (distinct companies), `major_studio` (1 if the film lists any of the 10 companies
+  on the most training films, else 0). The top 8 genres are Drama, Comedy, Thriller, Action,
+  Romance, Adventure, Crime, Science Fiction. Both lists are computed on the training set only
+  (`GENRE_TOP_N`, `MAJOR_STUDIO_N`, `meta.ml.features.top_genres`, `major_companies`).
+- **Leaky set, 25 columns:** the honest set plus `log1p_votes` (log of one plus `vote_count`) and
+  `vote_average`, which only exist after release.
+- **Names used on the site:** "as often published" for the leaky model scored on its own
+  training films, and "honest redesign" for the honest model scored on the test films.
+
+Metrics (`regression_metrics`, `ml_revenue.json` `metrics`), all on log revenue:
+
+| Model, films | R2 (`r2_score`) | `mae_log` | `median_abs_pct_error` |
+|---|---|---|---|
+| Leaky, train | 0.8908 | 0.4877 | 0.3374 |
+| Leaky, test | 0.6057 | 1.0496 | 0.6185 |
+| Honest, train | 0.7781 | 0.7217 | 0.5015 |
+| Honest, test | 0.4756 | 1.2571 | 0.6778 |
+| Baseline (budget only), test | 0.4327 | 1.2717 | 0.6541 |
+
+`mae_log` is the mean absolute error of the log prediction. `median_abs_pct_error` is the median
+of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
+
+- **Importance.** Permutation importance by feature family, with an own implementation
+  (`grouped_importance`): all columns of a family are shuffled together with one row order, and
+  the value is the drop in R2 on the test set. It is the mean and standard deviation over 10
+  repeats (`IMPORTANCE_REPEATS`), `RandomState(0)`. Families: budget, year, month, runtime, genre
+  (`primary_*` and `has_*`), studios (`n_companies`, `major_studio`), and, for the leaky model,
+  votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6807, studios 0.0615, runtime
+  0.0275, genre 0.0128, month 0.001, year 0. Leaky model: votes 0.554, budget 0.2564
+  (`ml_drivers.json`).
+- **Partial dependence.** Computed by hand for the honest model (`partial_dependence`): one
+  setting is applied to every training film, the log predictions are averaged and
+  exponentiated to dollars. Grids: budget 30 points, geometric, from the 2nd to the 98th
+  percentile of training `budget_adj` (`PD_BUDGET_POINTS`, `PD_LOW_PCT`, `PD_HIGH_PCT`); month 1 to
+  12; runtime 25 points, linear, 2nd to 98th percentile (80.0 to 170.0 minutes); year 25 points
+  from 1915 to 2010; genre the 8 genres plus `Other` (9). For genre, the primary one-hot and that
+  genre's `has_*` flag are set and other flags stay as observed.
+- **Hit classifier.** A film is a hit if `roi >= 2` (`HIT_ROI`, return as revenue divided by
+  budget, nominal). Honest features, same split. The 0.5 probability threshold turns a probability
+  into "predicted hit". Reported in `ml_hit.json`: `base_rate_train` 0.5126, `base_rate_test`
+  0.5235, `accuracy_test` 0.5993, `majority_accuracy_test` 0.5235 (the larger of the hit and
+  non-hit shares in the test films), `roc_auc_test` 0.6334, `brier_test` 0.243. `calibration`
+  has 10 equal-width probability bins (`CALIBRATION_BINS`; empty bins omitted, 10 are present):
+  mean predicted probability, observed hit rate and `n`. `surprises` lists 10 films each
+  (`SURPRISES_N`): predicted hit with `roi < 1` (`FLOP_ROI`), most confident first; and predicted
+  flop with `roi >= 2`, least confident first. Ties are broken by id.
+- **Predictor grid (view 13).** `ml_predictor.json` holds the honest regressor's median, the two
+  quantile models' 10th and 90th percentiles, and the classifier's probability for every
+  combination of 12 budgets, 9 genres, 12 months, 5 runtimes (90, 105, 120, 135, 150, from
+  `PRED_RUNTIMES`) and 2 studio settings: 12 x 9 x 12 x 5 x 2 = 12,960 cells. The 12 budgets are
+  geometric from the 5th to the 95th percentile of training `budget_adj` ($1,845,053 to
+  $173,202,515). `year` is fixed at 2010 and `n_companies` at the training median (2.0), and genre
+  flags are set to the primary genre only (`meta.ml.predictor`). Dollars are stored as multiples
+  of $10,000 (`PRED_MONEY_UNIT`). The three separate models can cross, so each cell is sorted so
+  that p10 <= median <= p90 (133 cells were re-ordered, `quantile_crossings_fixed`). The grid is
+  flat, ordered budget, genre, month, runtime, major studio, the last varying fastest
+  (`index_order`).
+- **At runtime.** The browser does not run a model. View 13 turns the five selections into an
+  index (`predictorIndex` in `web/src/lib/model.ts`) and reads the stored cell. The chart row for
+  each budget changes only the budget index.
+
+### 10.4 Outputs and checks
+
+| File | Contents | Bytes (`meta.extension.outputs`, `meta.ml.outputs`) | Budget in `validate.py` |
+|---|---|---|---|
+| `view06_month.json` | View 06 (above) | 2,528 | 20 KB |
+| `extension_films.json` | Views 07 and 08 | 478,359 | 1 MB |
+| `view09_studios.json` | View 09 | 2,673 | 20 KB |
+| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (1,385 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 323,621 | 600 KB |
+| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,381 | 50 KB |
+| `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,901 | 100 KB |
+| `ml_predictor.json` | Grid (above) | 272,143 | 300 KB |
+
+`validate.py` (`check_extension`) adds these checks: no null or non-finite value in the new files;
+each file under its budget; the new files equal the outputs listed in `meta.extension` and
+`meta.ml`. View 06: 12 months in order, counts sum to 5,285, shares within 0 to 1, `0 < p25 <=
+median <= p75`, and adjusted totals above nominal totals. Extension films: exact columns and
+equal lengths, vote counts at or above 50, `count` equal to the catalogue survivors at 50 votes,
+unique ids, correlations within -1 to 1, bin counts sum to `count`, `thin` agrees with `n`,
+`p25 <= median <= p75`, 25 top voted films in descending vote order. View 09: 12 studios in
+descending credited revenue, no `Unknown`, shares sum to at most 1, `top5 <= top10`, decades as
+listed. ML: train plus test equals 5,285; the metric sets are complete; the point columns are
+exact and every point id is in view 05; training years are not above 2010 and test years are
+above it; predictions are positive; importance families are the expected sets; partial
+dependence curves are positive with 30 budget points and 12 month points; hit metrics are within 0
+to 1, calibration counts sum to the test count, and each surprise respects its probability and
+`roi` condition; the predictor has 12,960 cells, every array has that length, `hit_prob` is within 0
+to 1, p10 <= median <= p90 in every cell, and `fixed.year` equals the last training year.
+
+### 10.5 Views
+
+All extension views use gray and the accent color only. Genre color (section 6) is not used.
+Section 5's rule that every view has a Misleading and an Honest encoding of the same rows holds
+only for views 06 and 10 (see the view 10 note). Views 07, 08, 09, 11, 12 and 13 have no toggle
+(`withToggle={false}` in `web/src/App.tsx`). The `mode` they receive is not used for drawing.
+Each chart has a hidden `DataTable` of its rows and, where marks exist, `data-mark-id`
+attributes. Numbers in the copy come from the data, as in section 7. Argumentative lines in
+`copy.extension` carry `// TEAM REVIEW` markers.
+
+**View 06: Does release month matter once budget is accounted for?** Data `view06_month.json`.
+One mark per month in both modes (12).
+
+| Encoding | Misleading | Honest |
+|---|---|---|
+| Measure | Total nominal revenue by month (`revenue_sum`) | Median relative revenue (`relative_median`) with a line from `relative_p25` to `relative_p75` |
+| Mark | Bar | Dot and range line |
+| Y scale | Linear, from 0 to the largest total, `nice` | Log, powers of two around 1, symmetric, wide enough for every range (`ratioDomain`, `ratioTicks`); labels such as 0.5x |
+| Reference | None | Dashed line at `overall_relative_median` (1.28), labeled as the typical film of any month |
+| Annotation | Outlines the month with the biggest total and the month with the most films (June $70,199,491,184 nominal; September, 612 films) and a note under the chart | Names the months with the highest and lowest `relative_median` (June 1.669, September 0.827) |
+
+X is the month, a band scale of 12. On narrow charts the tick labels shrink to one letter.
+Interactions: the mode toggle, a tooltip over each month's full column, and a data table
+(month, films, total, median and quartiles as multiples).
+
+**View 07: Do longer films rate higher?** Data `extension_films.json`, no toggle. Every film
+is a faint dot (radius 1.6, opacity 0.14) at (runtime, `vote_average`). On top, each runtime bin
+is a dot at the median with a line from `p25` to `p75`. X is linear, from 20 minutes below the
+first bin to 10 above the last (`runtimeDomain`), and the two open-ended bins are drawn across that
+padding and labeled. Y is linear, 0 to 10. A thin bin is drawn hollow and dashed. Annotation:
+rings the thin bin and states its film count. Films outside the drawn axis are not plotted
+(`filmsOutsideRuntime`). Tooltip per bin; data table of bins. Pearson r is 0.2329 and r squared
+(`sharedVariation`) is the square of it.
+
+**View 08: Are the most popular films the best rated?** Data `extension_films.json`, no
+toggle. One faint dot per film (radius 2, opacity 0.2) at (`vote_count`, `vote_average`). X is
+log, from 0.8 times the smallest vote count to 1.2 times the largest, ticks at 100, 1,000 and
+10,000. Y is linear, 0 to 10. Annotation: the 25 most-voted films as larger dark dots, at most 5
+of them named (`pickLabels`, labels at least 15 px apart), and the highest-rated film ringed in
+the accent color. The sentence under the chart reads the rank facts from `top_voted`
+(`popularitySummary`). Hover snaps to the nearest film within 20 px (Voronoi) and gives a tooltip.
+The Spearman value is 0.148.
+
+**View 09: How concentrated is box office among studios?** Data `view09_studios.json`, no
+toggle. Two panels, side by side from 720 px width, stacked below that. Left: one bar per studio
+(12), sorted by `share_of_total_adj`, linear from 0, with the share as a label. Right: two lines
+over the five decades, top 5 and top 10 share, linear from 0 to the largest top 10 share. The
+2010s point is hollow, the line into it dashed and the point labeled as so far. Annotation:
+outlines the studio with the highest `median_revenue_adj_per_film` (Lucasfilm, $1,132,346,371) with a
+note under the chart. Tooltips on bars and decades; two data tables.
+
+**View 10: Can we predict revenue?** Data `ml_revenue.json`. This view is the documented
+exception to "same data, different encoding" (Part F of the brief): the toggle changes how the
+model is scored, so the marks differ between modes.
+
+| | Misleading ("as often published") | Honest ("honest redesign") |
+|---|---|---|
+| Model | Leaky features | Honest features |
+| Films drawn | 3,900 training films (`misleading_points`) | 1,385 unseen test films, 2011 to 2017 (`honest_points`) |
+| Readout | R2 0.89 and typical miss 34% (`leaky_train`, 0.8908 and 0.3374) | R2 0.48, budget-only R2 0.43 and typical miss 68% (`honest_test`, `baseline_test`, 0.4756, 0.4327 and 0.6778) |
+| Tooltip | Actual and predicted | Plus the leaky and budget-only predictions for that film |
+| Annotation | Two lines: graded on training films with vote counts, and the honest R2 | None |
+
+Both modes use one pair of log axes, actual on x and predicted on y, with one domain taken from
+every point of both sets (`revenueDomain`), so the toggle does not rescale the plot. A dashed
+diagonal marks predicted equals actual. Marks are dots (radius 2, opacity 0.3). Hover snaps to
+the nearest film within 24 px.
+
+**View 11: What drives the prediction?** Data `ml_drivers.json`, no toggle. Top: one bar per
+feature family for the honest model, from 0, with a whisker of one standard deviation. Below:
+four partial-dependence panels (budget on a log x axis, month, runtime, genre) sharing one y
+scale from 0, so heights compare across panels. The year curve is in the file but not drawn.
+Annotation: outlines each family's bar at the leaky model's value and adds the `votes` row.
+Tooltips per bar and per point; tables for both.
+
+**View 12: Hit or flop?** Data `ml_hit.json`, no toggle. Readout of `accuracy_test` and
+`majority_accuracy_test` (0.5993 and 0.5235, shown as 60% and 52%). The chart is a calibration plot:
+one dot per probability bin at (mean predicted, observed hit rate), both axes 0 to 100%, with a
+dashed diagonal. Dot area carries `n` (square-root scale, radius 3 to 11 px). Bins under 30
+films are hollow (`SMALL_BIN`). Beside it, two lists of 10 surprises, each with title, year,
+probability and return on budget. A table lists the bins. There is no annotation.
+
+**View 13: Try a film.** Data `ml_predictor.json`, no toggle. Five controls: budget (12
+values), genre (9), month, runtime (5) and major studio (no or yes). It starts on a typical
+film read from the axes: the middle budget, month and runtime, the first genre, not a major
+studio (`defaultSelection`). Readouts: middle guess, low and high guess, and hit odds. The chart has one
+row per budget on a log x axis (the chosen film's p10 to p90 as a line, the median as a dot);
+the chosen budget's row is thicker, and a dashed line marks the chosen budget. Clicking a row
+picks that budget. Annotation: the high guess as a multiple of the low guess. A table lists
+every budget for the chosen film.
+
+### 10.6 Guarantees and tests
+
+| Guarantee | How it is enforced |
+|---|---|
+| Views 06 to 09 draw the same marks in both modes and on a phone | `web/src/views/extension.test.tsx` (view 06 `C3`: one mark per month in both modes; view 07 every bin and every film inside the axis; view 08 every film once; view 09 one mark per studio and two per decade) |
+| Extension encodings and helpers | The same file tests `ratioDomain` (symmetric around 1, holds every range), `runtimeSpan`, `popularitySummary`, `pickLabels` and `truncate` |
+| View 10 shows different films per mode, as stated | `web/src/views/model.test.tsx`: misleading ids equal the training ids, honest ids the test ids; each mode has its score readout |
+| Views 11 to 13 | `model.test.tsx`: one bar per family and the panels' point counts; marks identical with the comparison on and on a phone; one dot per calibration bin; the predictor layout, the index order, dollars with low <= middle <= high, the default film, one range per budget; `powerOfTenTicks` |
+| Data files match the build | `data/validate.py` (section 10.4) |
+| Loaded files have the expected keys | `decodeAs`, `decodeExtension` and `decodeMlRevenue` in `web/src/lib/useData.ts` throw on a missing key |
+
+### 10.7 Caveats
+
+- **Estimates.** Model outputs are estimates, and the copy says so. The model knows only what
+  is in the dataset: budget, release year and month, runtime, genres, companies, and (for the
+  leaky model) votes. It uses only the columns listed in 10.3.
+- **Time split.** Train on films up to 2010 and test on 2011 to 2017, so test scores describe
+  unseen later films. Genre and studio lists use training films only. The predictor fixes `year`
+  at 2010 because tree models do not extrapolate past the years they were trained on
+  (`meta.ml.predictor.year_note`); its figures are in 2024 dollars for a film released that year.
+- **Leaky scores.** The "as often published" score uses vote counts and ratings, which exist only
+  after release, and is measured on the films the model was fitted on.
+- **Same financial set.** Views 06, 09 and 10 to 13 inherit the financial set's limits (section 8):
+  films that report budget and revenue, lifetime gross, US prices.
+- **Studio split.** Equal splitting ignores each company's real share of a film. Company names
+  are counted as written. The 2010s decade is partial. `Unknown` holds 151 films and 0.16% of adjusted revenue.
+- **View 06 fit.** The reference is the all-films median, 1.28, not 1.0, because the fit sits
+  below the typical film (`meta.extension.rules.month_fit`).
+- **Thin and open runtime bins.** The first and last bins collect everything beyond them, and
+  bins under 30 films are flagged. Runtime and rating are correlated at r 0.2329.
+- **Hit definition.** A hit is `roi >= 2` on nominal budget and revenue, a rule chosen in the
+  code (`HIT_ROI`). 52.35% of the test films meet it (`base_rate_test`).
