@@ -12,7 +12,7 @@ export interface NavItem {
 export function ProgressNav({ items, current }: { items: NavItem[]; current: string | null }) {
   return (
     <nav aria-label={copy.nav.label} className="tabular fixed top-1/2 right-4 z-20 hidden -translate-y-1/2 xl:block">
-      <ol className="space-y-2 text-right text-xs">
+      <ol className="space-y-2 text-right text-sm">
         {items.map((item) => {
           const isCurrent = item.id === current
           // The accessible name starts with the visible text, so voice control can find the link.

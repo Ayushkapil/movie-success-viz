@@ -97,6 +97,7 @@ export const copy = {
     v01: {
       id: 'budget',
       kicker: '01',
+      navLabel: 'Budget',
       title: 'Does a bigger budget mean bigger revenue?',
       // TEAM REVIEW
       why: 'Budget is the figure most often quoted before a film opens, so it matters how much it actually tells us about what the film will earn.',
@@ -155,6 +156,7 @@ export const copy = {
     v02: {
       id: 'ratings',
       kicker: '02',
+      navLabel: 'Ratings',
       title: 'How inflated are ratings?',
       // TEAM REVIEW
       why: 'Average ratings get used to call films hits or flops, so it matters how far apart they really are before a gap of half a point is treated as news.',
@@ -196,6 +198,7 @@ export const copy = {
     v03: {
       id: 'genres',
       kicker: '03',
+      navLabel: 'Genres',
       title: 'Which genres are actually growing?',
       // TEAM REVIEW
       why: 'Claims that a genre is booming or fading shape what gets made, and they often rest on a single chart of films per genre over time.',
@@ -240,6 +243,7 @@ export const copy = {
     v04: {
       id: 'ranking',
       kicker: '04',
+      navLabel: 'Ranking',
       title: 'Is Avatar really the biggest?',
       // TEAM REVIEW
       why: 'All-time box office lists are how most people decide which film is the biggest, and they add up dollars from different decades as if they were worth the same.',
@@ -294,6 +298,7 @@ export const copy = {
     v05: {
       id: 'success',
       kicker: '05',
+      navLabel: 'Success',
       title: 'What even counts as success?',
       // TEAM REVIEW
       why: 'Every chart so far measured success one way, and the films that count as successful change with the measure.',

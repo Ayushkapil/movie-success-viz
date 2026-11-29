@@ -19,7 +19,7 @@ const View04Ranking = lazy(() => import('@/views/View04Ranking').then((m) => ({ 
 const View05Success = lazy(() => import('@/views/View05Success').then((m) => ({ default: m.View05Success })))
 
 const navItems: NavItem[] = [
-  ...Object.values(copy.views).map((v) => ({ id: v.id, label: `${v.kicker} ${v.title}`, short: v.kicker })),
+  ...Object.values(copy.views).map((v) => ({ id: v.id, label: `${v.kicker} ${v.title}`, short: v.navLabel })),
   { id: copy.conclusion.id, label: copy.conclusion.title, short: copy.conclusion.navLabel },
   { id: copy.methods.id, label: copy.methods.title, short: copy.methods.navLabel },
 ]
