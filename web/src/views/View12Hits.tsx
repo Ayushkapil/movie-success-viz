@@ -14,7 +14,7 @@ import { axisStyle, type ChartProps, type ViewProps } from './shared'
 
 const t = copy.extension.views.v12
 
-const MARGIN = { top: 10, right: 20, bottom: 42, left: 70 }
+const MARGIN = { top: 10, right: 20, bottom: 44, left: 70 }
 /** Groups with fewer films than this are drawn hollow: their observed rate is mostly noise. */
 const SMALL_BIN = 30
 const MAX_R = 11

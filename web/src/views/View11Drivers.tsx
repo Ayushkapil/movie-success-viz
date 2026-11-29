@@ -26,6 +26,8 @@ const PANEL_PAD = { left: 56, leftInner: 16, right: 16, bottom: 24 }
 const NARROW = 560
 /** Below this many pixels per genre, three-letter names collide. */
 const MIN_GENRE_STEP = 24
+/** Narrowest gap between budget decades that fits "$10M" beside "$100M"; below it every other decade is named. */
+const MIN_DECADE_STEP = 44
 
 /** The four partial-dependence panels, in reading order. Year is left out: see the caption. */
 const PANELS = ['budget', 'month', 'runtime', 'genre'] as const
@@ -52,6 +54,13 @@ function xText(key: PanelKey, x: number | string): string {
 
 function panelData(data: MlDriversData, key: PanelKey): Dependence<number | string> {
   return data.partial_dependence[key]
+}
+
+/** Power-of-ten budget ticks, thinned to every other decade when the panel is too narrow to name each. */
+function budgetTicks(xs: number[], scale: (v: number) => number): number[] {
+  const ticks = powerOfTenTicks(Math.min(...xs), Math.max(...xs))
+  const step = ticks.length > 1 ? scale(ticks[1] as number) - scale(ticks[0] as number) : Infinity
+  return step >= MIN_DECADE_STEP ? ticks : ticks.filter((_, k) => k % 2 === 0)
 }
 
 export function View11Chart({ data, width, height, annotate = false }: ChartProps<MlDriversData>) {
@@ -244,7 +253,7 @@ export function View11Chart({ data, width, height, annotate = false }: ChartProp
                 <AxisBottom
                   top={plotH}
                   scale={sc as ReturnType<typeof scaleLinear<number>>}
-                  tickValues={key === 'budget' ? powerOfTenTicks(Math.min(...(dep.x as number[])), Math.max(...(dep.x as number[]))) : undefined}
+                  tickValues={key === 'budget' ? budgetTicks(dep.x as number[], sc as (v: number) => number) : undefined}
                   numTicks={4}
                   tickFormat={(v) => (key === 'budget' ? currencyCompact(Number(v)) : decimal(Number(v), 0))}
                   tickLabelProps={{ ...axisStyle.tickLabelProps, textAnchor: 'middle' }}
