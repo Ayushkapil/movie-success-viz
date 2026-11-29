@@ -74,7 +74,8 @@ Train on films up to 2010 (3,900), test on 2011 to 2017 (1,385).
 1. Team review of the extension copy and the model framing.
 2. Done: `docs/METHODS.md` section 10 and `docs/NUMBERS.md` views 06 to 13 (drafts for the
    team to check). Writing them found one copy error: the on-page Methods line for views 07
-   and 08 says "a looser floor than view 02's", but both use 50 votes.
+   and 08 said "a looser floor than view 02's", but both use 50 votes. Fixed: the line now
+   compares the two floors from `meta.json` and says "the same floor".
 3. Done: pushed and redeployed. Still to do: ask Aryan to look again.
 
 ## Session 8 (2026-11-29): clarity fixes after teammate feedback

@@ -912,7 +912,13 @@ export const copy = {
     ],
     extensionTitle: 'Beyond the proposal: views 06 to 09',
     extensionRules: (m: Meta): string[] => [
-      `Views 06 and 09 use the financial set. Views 07 and 08 use the ${number(m.extension.steps[m.extension.steps.length - 1]?.rows_after ?? 0)} catalogue films with at least ${number(m.extension.thresholds.extension_films_min_vote_count)} votes, a looser floor than view 02's, so the runtime and popularity spreads include smaller films.`,
+      `Views 06 and 09 use the financial set. Views 07 and 08 use the ${number(m.extension.steps[m.extension.steps.length - 1]?.rows_after ?? 0)} catalogue films with at least ${number(m.extension.thresholds.extension_films_min_vote_count)} votes, ${
+        m.extension.thresholds.extension_films_min_vote_count === m.thresholds.min_vote_count
+          ? "the same floor as view 02's"
+          : m.extension.thresholds.extension_films_min_vote_count < m.thresholds.min_vote_count
+            ? `a looser floor than view 02's ${number(m.thresholds.min_vote_count)}`
+            : `a stricter floor than view 02's ${number(m.thresholds.min_vote_count)}`
+      }, so a rating from a handful of voters cannot set where a film sits.`,
       `Release month (view 06): ${m.extension.rules.month_fit} ${m.extension.rules.month_revenue_sum}`,
       `Runtime (view 07): ${m.extension.rules.runtime_bins}`,
       `Popularity (view 08): ${m.extension.rules.spearman} ${m.extension.rules.top_voted_rank}`,
