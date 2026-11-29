@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="noindex" />
     <title>Figure export</title>
+    <style>
+      /* One page at the figure's size, for --print-to-pdf. Keep in step with FIG in main.tsx. */
+      @page { size: 1200px 760px; margin: 0; }
+      html, body { margin: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+    </style>
   </head>
   <body>
     <!-- Dev-only page for scripts/export-figures.mjs. Not part of the production build. -->

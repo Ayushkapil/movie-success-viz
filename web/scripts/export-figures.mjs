@@ -1,5 +1,6 @@
-// Writes every view, in both modes, to docs/figures as PNG (3x, 3600 x 2280 px) and, for
-// the views drawn in SVG, as a standalone SVG. Run with `npm run figures` from web/.
+// Writes every view to docs/figures, in both modes where the view has two, as PNG (3x,
+// 3600 x 2280 px), as a vector PDF and, for the views drawn in SVG, as a standalone SVG.
+// Run with `npm run figures` from web/, or `npm run figures -- view06 view10` for some views.
 //
 // It starts a Vite dev server for figures.html and drives headless Chrome, so it adds no
 // dependency. Set CHROME_PATH if Chrome is not in the default macOS location.
@@ -17,14 +18,19 @@ const outDir = path.resolve(web, '../docs/figures')
 const chrome = process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 const SIZE = { width: 1200, height: 760, scale: 3 }
-const FIGURES = [
-  ...['view01', 'view02', 'view03', 'view04'].flatMap((view) =>
-    ['misleading', 'honest'].map((mode) => ({ view, mode, name: `${view}-${mode}` })),
-  ),
-  { view: 'view05', mode: 'honest', name: 'view05' },
-]
-// View 04 is drawn in HTML, not SVG.
-const SVG_VIEWS = new Set(['view01', 'view02', 'view03', 'view05'])
+// Views with a misleading and an honest mode; the rest have a single honest design.
+const TWO_MODES = ['view01', 'view02', 'view03', 'view04', 'view06', 'view10']
+const VIEWS = Array.from({ length: 13 }, (_, i) => `view${String(i + 1).padStart(2, '0')}`)
+const only = process.argv.slice(2)
+const FIGURES = VIEWS.filter((view) => only.length === 0 || only.includes(view)).flatMap((view) =>
+  TWO_MODES.includes(view)
+    ? ['misleading', 'honest'].map((mode) => ({ view, mode, name: `${view}-${mode}` }))
+    : [{ view, mode: 'honest', name: view }],
+)
+if (FIGURES.length === 0) throw new Error(`No views match: ${only.join(' ')}`)
+// View 04 is drawn in HTML, not SVG, so it has no standalone SVG.
+const SVG_VIEWS = new Set(VIEWS.filter((view) => view !== 'view04'))
+const kb = async (file) => Math.round((await stat(file)).size / 1024)
 
 const server = await createServer({ root: web, logLevel: 'warn', server: { port: 5199 } })
 await server.listen()
@@ -52,7 +58,12 @@ try {
 
     const png = path.join(outDir, `${name}.png`)
     await run(chrome, chromeArgs([`--force-device-scale-factor=${SIZE.scale}`, `--screenshot=${png}`], url))
-    const written = [`${name}.png (${Math.round((await stat(png)).size / 1024)} KB)`]
+    const written = [`${name}.png (${await kb(png)} KB)`]
+
+    // figures.html sets the print page to the figure's size, so this is one page, vector.
+    const pdf = path.join(outDir, `${name}.pdf`)
+    await run(chrome, chromeArgs(['--no-pdf-header-footer', `--print-to-pdf=${pdf}`], url))
+    written.push(`${name}.pdf (${await kb(pdf)} KB)`)
 
     if (SVG_VIEWS.has(view)) {
       const { stdout } = await run(chrome, chromeArgs(['--dump-dom'], url), { maxBuffer: 256 * 1024 * 1024 })

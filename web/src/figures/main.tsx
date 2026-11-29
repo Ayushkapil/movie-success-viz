@@ -19,14 +19,37 @@ import { View02Chart } from '@/views/View02Ratings'
 import { View03Chart } from '@/views/View03Genres'
 import { View04Chart } from '@/views/View04Ranking'
 import { View05Chart } from '@/views/View05Success'
+import { View06Chart } from '@/views/View06Month'
+import { View07Chart } from '@/views/View07Runtime'
+import { View08Chart } from '@/views/View08Popularity'
+import { View09Chart } from '@/views/View09Studios'
+import { View10Chart } from '@/views/View10Model'
+import { View11Chart } from '@/views/View11Drivers'
+import { View12Chart } from '@/views/View12Hits'
+import { View13Chart } from '@/views/View13Try'
 import '../index.css'
 
 const FIG = { width: 1200, height: 760, pad: 24, header: 112, footer: 36 } as const
 const CHART = { width: FIG.width - 2 * FIG.pad, height: FIG.height - FIG.header - FIG.footer }
 const LEGEND = { size: 13, swatch: 5, gap: 6, spacing: 18 } as const
 
-type ViewKey = 'view01' | 'view02' | 'view03' | 'view04' | 'view05'
-const COPY_KEY = { view01: 'v01', view02: 'v02', view03: 'v03', view04: 'v04', view05: 'v05' } as const
+/** Kicker and title for the header: views 06 to 13 keep their copy under copy.extension. */
+const HEADINGS = {
+  view01: copy.views.v01,
+  view02: copy.views.v02,
+  view03: copy.views.v03,
+  view04: copy.views.v04,
+  view05: copy.views.v05,
+  view06: copy.extension.views.v06,
+  view07: copy.extension.views.v07,
+  view08: copy.extension.views.v08,
+  view09: copy.extension.views.v09,
+  view10: copy.extension.views.v10,
+  view11: copy.extension.views.v11,
+  view12: copy.extension.views.v12,
+  view13: copy.extension.views.v13,
+} as const satisfies Record<string, { kicker: string; title: string }>
+type ViewKey = keyof typeof HEADINGS
 
 interface LegendItem {
   label: string
@@ -36,7 +59,7 @@ interface LegendItem {
 interface Parts {
   meta: Meta
   v03: View03Data
-  /** Null for view 05, which has a single honest design. */
+  /** Null for the views with a single honest design (05, 07, 08, 09, 11, 12, 13). */
   modeLabel: string | null
   legend: LegendItem[]
   chart: ReactNode
@@ -88,6 +111,40 @@ async function loadParts(view: ViewKey, mode: Mode): Promise<Parts> {
         ],
         chart: <View05Chart data={data} mode="honest" rules={rules} result={result} baseYear={baseYear} {...CHART} />,
       }
+    }
+    // Views 06 to 13 label their own marks, so they need no legend. 06 and 10 have two modes.
+    case 'view06': {
+      const data = await loadData('view06')
+      return { ...base, chart: <View06Chart data={data} mode={mode} {...CHART} /> }
+    }
+    case 'view07': {
+      const data = await loadData('extension')
+      return { ...base, modeLabel: null, chart: <View07Chart data={data} mode="honest" {...CHART} /> }
+    }
+    case 'view08': {
+      const data = await loadData('extension')
+      return { ...base, modeLabel: null, chart: <View08Chart data={data} mode="honest" {...CHART} /> }
+    }
+    case 'view09': {
+      const data = await loadData('view09')
+      return { ...base, modeLabel: null, chart: <View09Chart data={data} mode="honest" {...CHART} /> }
+    }
+    case 'view10': {
+      const data = await loadData('mlRevenue')
+      return { ...base, chart: <View10Chart data={data} mode={mode} {...CHART} /> }
+    }
+    case 'view11': {
+      const data = await loadData('mlDrivers')
+      return { ...base, modeLabel: null, chart: <View11Chart data={data} mode="honest" {...CHART} /> }
+    }
+    case 'view12': {
+      const data = await loadData('mlHit')
+      return { ...base, modeLabel: null, chart: <View12Chart data={data} mode="honest" {...CHART} /> }
+    }
+    case 'view13': {
+      // The typical film, as the section opens.
+      const data = await loadData('mlPredictor')
+      return { ...base, modeLabel: null, chart: <View13Chart data={data} mode="honest" {...CHART} /> }
     }
   }
 }
@@ -182,7 +239,7 @@ function Figure({ view, mode }: { view: ViewKey; mode: Mode }) {
 
   if (error) return <p>{error}</p>
   if (!parts) return null
-  const t = copy.views[COPY_KEY[view]]
+  const t = HEADINGS[view]
   const { dataset } = parts.meta
   return (
     <GenreColorContext.Provider value={makeGenreColor(parts.v03.genres)}>
