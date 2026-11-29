@@ -203,7 +203,7 @@ export function View01Chart({
             numTicks={5}
             tickFormat={(v) => currencyCompact(Number(v))}
             label={t.yLabel(mode, data.cpi_base_year)}
-            labelOffset={44}
+            labelOffset={50}
             {...axisStyle}
           />
           <AxisBottom

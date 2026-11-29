@@ -34,7 +34,7 @@ export function inner(dims: Dims, margin: Margin): Dims {
   }
 }
 
-const CHART_MARGIN: Margin = { top: 16, right: 20, bottom: 44, left: 64 }
+const CHART_MARGIN: Margin = { top: 16, right: 20, bottom: 44, left: 72 }
 
 // View 01: budget vs revenue scatter
 
