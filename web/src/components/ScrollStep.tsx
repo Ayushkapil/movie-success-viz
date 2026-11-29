@@ -47,7 +47,7 @@ export function ScrollStep({
   }, [inView, index, onActive])
 
   return (
-    <div ref={ref} className="flex min-h-[70vh] items-center py-8 first:pt-[20vh] last:pb-[30vh]">
+    <div ref={ref} className="flex min-h-[70vh] items-center py-8 lg:min-h-[55vh] first:pt-[20vh] last:pb-[30vh]">
       <div
         className={[
           'max-w-[36ch] rounded-md border border-rule bg-surface/95 p-4 lg:border-0 lg:bg-transparent lg:p-0',
