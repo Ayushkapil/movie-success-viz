@@ -12,7 +12,7 @@ npm run dev        # http://localhost:5173
 npm test           # Vitest: encodings, formatters, same marks in both modes, data contract
 npm run typecheck  # tsc -b over app, tests and config
 npm run build      # typecheck, then a production build in dist/
-npm run figures    # PNG and SVG of every view into ../docs/figures (needs Chrome)
+npm run figures    # PDF, SVG and PNG of every view into ../docs/figures (needs Chrome)
 ```
 
 ## Layout

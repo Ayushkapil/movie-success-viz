@@ -17,4 +17,4 @@ approves it. The "Beyond the proposal" extension (views 06 to 13) was approved o
 - **Linting.** There is no ESLint setup; TypeScript in strict mode is the only static
   check. Adding ESLint means new dev dependencies, so it needs the team's go-ahead.
 - **View 04 as SVG.** The ranking chart is drawn in HTML, so `npm run figures` exports it
-  as PNG only. An SVG version would need the chart redrawn in SVG.
+  as PNG and vector PDF, but not SVG. An SVG version would need the chart redrawn in SVG.

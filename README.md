@@ -87,10 +87,19 @@ cd web
 npm run figures
 ```
 
-This writes every view to [`docs/figures/`](docs/figures/) in about 15 seconds: a PNG
-(3600 x 2280 px) of each chart in both versions, and a standalone SVG of each chart drawn
-in SVG. View 04 is HTML, so it has PNG only. The script starts its own Vite server and
-uses headless Chrome. If Chrome is not at the default macOS path, set `CHROME_PATH`.
+This writes all 13 views to [`docs/figures/`](docs/figures/) in about a minute, in both
+versions for the views that have two (01 to 04, 06 and 10). Each figure comes in three
+formats:
+
+- **PDF:** one vector page (1200 x 760 px, 900 x 570 pt), sharp at any zoom. Best for the
+  report and slides.
+- **SVG:** a standalone vector file, editable in Figma or Illustrator. View 04 is drawn in
+  HTML, so it has no SVG.
+- **PNG:** lossless, 3600 x 2280 px (3x).
+
+To export only some views, name them: `npm run figures -- view06 view10`. The script
+starts its own Vite server and uses headless Chrome. If Chrome is not at the default macOS
+path, set `CHROME_PATH`.
 
 ## 5. Deploy
 

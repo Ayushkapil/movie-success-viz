@@ -4,6 +4,34 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 10 (2026-11-29): figure export for every view, with PDF
+
+**Status:** The user asked whether each view could be exported as a PDF or a clean lossless
+image. `npm run figures` now covers all 13 views and writes a vector PDF next to the PNG and
+SVG: 19 figures, 57 files in `docs/figures/`. Type check and tests (77) pass.
+
+### Completed
+
+- `web/src/figures/main.tsx` draws views 06 to 13 with their own chart components. Their
+  kicker and title come from `copy.extension.views`. Only 06 and 10 have two modes; the rest
+  export once, with no mode label. View 13 shows the default film, as the section opens.
+- `web/scripts/export-figures.mjs` prints each figure to PDF with Chrome's
+  `--print-to-pdf` (no new dependency). `figures.html` sets the print page to 1200 x 760 px
+  and keeps background colors. Views can be named on the command line to export a subset.
+- Re-exported views 01 to 05 too, since their files predated sessions 8 and 9.
+- Export review found three layout bugs that are also on the live site, fixed in the views:
+  - View 06 and view 13: the x-axis title was clipped at the bottom of the chart. Bottom
+    margin raised to 44 px, the same as views 07, 08 and 10.
+  - View 11: the month panel's last tick (12) ran into the runtime panel's first (80).
+    The gap between panels went from 16 to 32 px.
+
+### Next step
+
+1. Team review of the extension copy and the model framing (carried over from session 9).
+2. TMDB data for 2017 to 2026: possible with the team's own API key, but the API terms
+   limit caching to 6 months, forbid redistribution, and reserve ML-training rights. Decide
+   with the instructor before building it.
+
 ## Session 9 (2026-11-29): stepper layout, four more views and a model
 
 **Status:** The user found the left-hand scroll steps awkward and asked for more charts
