@@ -36,6 +36,9 @@ pip install -r data/requirements.txt
 cd web && npm ci && cd ..
 ```
 
+Without nvm, install Node 26 another way and skip `nvm install`; `node -v` should print
+`v26`.
+
 ## 2. Rebuild the data (optional)
 
 The site's JSON files are committed, so you can skip this step to run the site as is.
@@ -50,12 +53,15 @@ The site's JSON files are committed, so you can skip this step to run the site a
    ```
 
 `build.py` writes the JSON files to `web/public/data/` and prints the row count after each
-cleaning step. On the first run it downloads CPI-U from the BLS public API (no key needed)
-and caches it as `data/raw/cpi_u.csv`. Later runs work offline. `validate.py` should end with
-`All checks passed.` Pipeline details are in [`data/README.md`](data/README.md) and
-[`docs/METHODS.md`](docs/METHODS.md).
+cleaning step. On the first run it downloads CPI-U from the BLS public API (needs internet,
+no key) and caches it as `data/raw/cpi_u.csv`. Later runs work offline. `validate.py`
+should end with `All checks passed.` Pipeline details are in
+[`data/README.md`](data/README.md) and [`docs/METHODS.md`](docs/METHODS.md).
 
-If the rebuilt numbers differ from the committed ones, the figures in
+A rebuild from the same inputs changes only `web/public/data/meta.json`: the build time,
+and where the CPI came from. Discard that with `git checkout web/public/data/meta.json`
+if nothing else changed. If any `view*.json` file changes, the data itself changed, and the
+figures in
 [`docs/NUMBERS.md`](docs/NUMBERS.md) and [`docs/figures/`](docs/figures/) need refreshing
 too (step 4).
 
