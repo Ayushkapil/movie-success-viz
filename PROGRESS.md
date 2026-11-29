@@ -46,7 +46,13 @@ try it.
 - `docs/NUMBERS.md` notes two other inconsistencies: view 04's step-2 note names different years depending on how
   many bars fit; view 03's stacked maximum (3,259) exceeds the films-per-year peak (1,807)
   because films with several genres count once per genre.
-- `docs/METHODS.md` section 9 lists five places the code differs from the brief.
+- **Brief differences settled** (`docs/METHODS.md` section 9). View 01's misleading window
+  now matches brief 3.1: budget 5th to 99.5th percentile, revenue 5th to 98th, nominal
+  dollars, so the dots climb steeply. It used to hide almost every film that lost money. The
+  data cannot make the band genuinely tighter (every truncated window has a lower r than the
+  full range); METHODS 5.1 says why. The step 1 and 2 copy, caption and step 2 annotation
+  were rewritten and carry `// TEAM REVIEW`. The other four differences (view 03 panel order,
+  view 05 $1.8M floor, view 04 5 to 15 bars, view 01 extra stats) were accepted as they are.
 - The Session 5 copy review (`// TEAM REVIEW` lines) is still open.
 
 ### Next step

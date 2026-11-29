@@ -224,20 +224,31 @@ a `data-mark-id` attribute (used by the test in section 7).
 |---|---|---|
 | Money columns plotted | Nominal `budget`, `revenue` | Inflation-adjusted `budget_adj`, `revenue_adj` (base year 2024) |
 | Scale type | Linear only | Linear by default; reader can switch to log |
-| X domain | 50th to 99th percentile of nominal budget: $17,000,000 to $200,000,000 | Linear: 0 to the largest adjusted budget ($1,669,762,941). Log: whole powers of ten around the adjusted extent |
-| Y domain | 75th to 99th percentile of nominal revenue: $100,860,818 to about $858,539,969 | Linear: 0 to the largest adjusted revenue ($9,031,003,831). Log: whole powers of ten around the adjusted extent |
+| X domain | 5th to 99.5th percentile of nominal budget: $750,000 to about $217,900,000 | Linear: 0 to the largest adjusted budget ($1,669,762,941). Log: whole powers of ten around the adjusted extent |
+| Y domain | 5th to 98th percentile of nominal revenue: about $304,116 to about $653,934,809 | Linear: 0 to the largest adjusted revenue ($9,031,003,831). Log: whole powers of ten around the adjusted extent |
 | Baseline | Non-zero on both axes | Zero on both axes (linear); decades on log |
 | Clipping | Yes. An SVG clip path hides points outside the window. They stay in the DOM and the data | No clipping. All points are inside the domain |
 | Break-even line | Not drawn | Dashed line where revenue equals budget, with a label giving the share of films below it (`stats.share_lost_money`, 0.2956) |
 | Dollars | Nominal | Adjusted to 2024 dollars (axis labels and tooltip say which) |
 | Ordering | Not applicable | Not applicable |
 
-The window percentiles are `VIEW01_BUDGET_WINDOW = [0.5, 0.99]` and
-`VIEW01_REVENUE_WINDOW = [0.75, 0.99]` in `encodings.ts`. The percentile is computed with
-d3-array `quantile` on all nominal values. With this build, 1,113 films fall inside both
-windows and 4,172 fall outside. Of the 1,562 films that lost money (`stats.films_lost_money`),
-1,553 are outside the window (computed from the JSON with the same quantile rule). The page
-computes these counts live for its annotation.
+The window percentiles are `VIEW01_BUDGET_WINDOW = [0.05, 0.995]` and
+`VIEW01_REVENUE_WINDOW = [0.05, 0.98]` in `encodings.ts`. The percentile is computed with
+d3-array `quantile` on all nominal values. With this build, 4,710 films fall inside both
+windows and 575 fall outside. Of those 575, 113 are above the window (budget or revenue past
+the top cut): the biggest budgets and hits. The page computes these two counts live for its
+step 2 annotation, which also draws the top edge of the plot in the accent color.
+
+Why this window (brief 3.1 asks for a sub-range where the trend looks tight and steep): the
+top cut clips the films that stretch the axes, so the remaining cloud fills the frame and
+climbs from the lower left to the upper right, and the bottom cut drops the smallest films.
+The data does not allow a window that is genuinely tighter. Every truncated window tried
+(a grid of percentile windows on both axes) has a lower Pearson r than the full nominal range,
+because cutting a range lowers the correlation. The window was chosen by rendering
+candidates and keeping the one with the clearest steep climb. Inside it, r is about 0.67 in
+nominal dollars, against 0.50 for the honest chart's adjusted dollars, so the misleading
+version still reads as the stronger link. Most of that gap comes from nominal dollars, not
+from the cut.
 
 Statistics in the JSON (`stats`): Pearson r and r squared for nominal (0.73, 0.5328), nominal
 log-log (0.6449, 0.416), adjusted (0.4985, 0.2485) and adjusted log-log (0.6429, 0.4134), plus
@@ -466,22 +477,25 @@ From `meta.rules`, `meta.json` and the code:
 - **Missing values after filters.** The CPI file has to cover 1915 to 2017 and 2024, or the build
   stops. Fields with null or non-finite values fail validation.
 
-## 9. Where the code differs from the project brief
+## 9. Decisions on the project brief
 
-The code is the source of truth. These are the places `PROJECT_BRIEF_FULL.md` says something
-different.
+The code is the source of truth. These are the places where the code and
+`PROJECT_BRIEF_FULL.md` differed when the build was checked against the brief, and what the
+team decided for each.
 
-- **View 01 misleading window** (brief 3.1): the brief describes a sub-range where the trend
-  looks tight and steep. The code sets windows by percentile (budget 50th to 99th, revenue 75th
-  to 99th). A comment in `encodings.ts` says the data does not support a tighter-trend window,
-  since every truncated window tried has a lower correlation than the full range. The revenue
-  floor is chosen so that most films that lost money fall below the cut.
-- **View 03 panel order** (brief 3.3): the brief says panels are sorted by recent growth or total
-  count. The code uses the `genres` list order (tag count, with `Other` last), a count order.
-- **View 05 ROI floor default** (brief 3.5): the brief says the default comes from the suspect
-  threshold. The code defaults to the 10th percentile of budgets ($1,800,000). The $1,000
-  suspect threshold is a separate filter in the build.
-- **View 04 bars** (brief 3.4: top 15): the code shows at most 15 and as few as 5 on a short
-  chart. All 41 rows stay in the DOM.
-- **View 01 stats** (brief 1.3): the brief lists Pearson r and r squared for nominal and log-log.
-  The JSON also has adjusted and adjusted log-log variants, which honest mode uses.
+- **View 01 misleading window** (brief 3.1): changed to match the brief. It used to be a
+  survivorship window (budget 50th to 99th percentile, revenue 75th to 99th) that hid nearly
+  every film that lost money. It is now a window that trims the extremes so the trend climbs
+  steeply (section 5.1). The data cannot make the trend genuinely tighter; section 5.1 says
+  why.
+- **View 03 panel order** (brief 3.3): accepted by the team. The brief says panels are sorted by
+  recent growth or total count. The code uses the `genres` list order (tag count, with `Other`
+  last), which is a count order.
+- **View 05 ROI floor default** (brief 3.5): accepted by the team. The brief says the default
+  comes from the suspect threshold. The code defaults to the 10th percentile of budgets
+  ($1,800,000). The $1,000 suspect threshold is a separate filter in the build.
+- **View 04 bars** (brief 3.4: top 15): accepted by the team. The code shows at most 15 and as
+  few as 5 on a short chart. All 41 rows stay in the DOM.
+- **View 01 stats** (brief 1.3): accepted by the team. The brief lists Pearson r and r squared
+  for nominal and log-log. The JSON also has adjusted and adjusted log-log variants, which
+  honest mode uses.

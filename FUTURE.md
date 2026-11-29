@@ -16,5 +16,3 @@ Anything beyond the five fixed views goes here instead of into the site.
   check. Adding ESLint means new dev dependencies, so it needs the team's go-ahead.
 - **View 04 as SVG.** The ranking chart is drawn in HTML, so `npm run figures` exports it
   as PNG only. An SVG version would need the chart redrawn in SVG.
-- **Differences from the brief.** `docs/METHODS.md` section 9 lists where the code and the
-  brief disagree. The team should either accept each one or have the code changed.

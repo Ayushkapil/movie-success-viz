@@ -15,11 +15,10 @@ Data: `view01_scatter.json` (type `View01Data`). Financial film set. Window and 
 | Axis labels | Base year of the adjusted dollars | `cpi_base_year` | Budget (US$, 2024 dollars); Revenue (US$, 2024 dollars) |
 | Log note (honest, log) | r² of the logs, adjusted dollars | `stats.r_squared_loglog_adjusted` | 0.41 |
 | Break-even label (honest) | Share of films below the break-even line | `stats.share_lost_money` | 29.6% |
-| Step 2 annotation (misleading) | Films outside the window | `films.length` minus count of `films` with `budget` and `revenue` inside the window | 4,172 |
-| Step 2 annotation (misleading) | Money-losing films outside the window | count of `films` where `revenue < budget` and outside the window | 1,553 |
-| Step 2 annotation (misleading) | All money-losing films | `stats.films_lost_money` | 1,562 |
-| Axis, misleading | Budget window (x), nominal | 50th to 99th percentile of `films.budget` | $17M to $200M |
-| Axis, misleading | Revenue window (y), nominal | 75th to 99th percentile of `films.revenue` | $100.9M to $858.5M |
+| Step 2 annotation (misleading) | Films outside the window | `films.length` minus count of `films` with `budget` and `revenue` inside the window | 575 |
+| Step 2 annotation (misleading) | Films above the window: the biggest budgets and hits | count of `films` with `budget` or `revenue` past the top of the window | 113 |
+| Axis, misleading | Budget window (x), nominal | 5th to 99.5th percentile of `films.budget` | $750K to $217.9M |
+| Axis, misleading | Revenue window (y), nominal | 5th to 98th percentile of `films.revenue` | $304.1K to $653.9M |
 | Axis, honest, linear | Budget axis, adjusted | 0 to max of `films.budget_adj` | $0 to $1.7B |
 | Axis, honest, linear | Revenue axis, adjusted | 0 to max of `films.revenue_adj` | $0 to $9B |
 | Axis, honest, log | Budget axis, adjusted | min and max of `films.budget_adj`, widened to powers of ten | $1K to $10B |
