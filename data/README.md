@@ -42,6 +42,25 @@ python data/build.py && python data/validate.py
 films by nominal and adjusted revenue. `validate.py` asserts the checks below and prints the
 step table.
 
+## Newer films from TMDB (not used by the site yet)
+
+`fetch_tmdb.py` downloads films first released 2017 to 2026 from the TMDB API into
+`data/raw/tmdb_2017_2026.csv`, in the same columns and format as `movies_metadata.csv`.
+It needs a TMDB API Read Access Token in the `TMDB_API_KEY` environment variable; the
+token is sent as a header and never written to disk.
+
+```bash
+python data/fetch_tmdb.py --limit-per-year 20   # quick sample
+python data/fetch_tmdb.py                       # full run: about 19,000 films, about 20 minutes
+```
+
+Every API response is cached in `data/raw/tmdb/` with its fetch time and refetched after
+30 days (`--max-age-days`). TMDB's terms allow caching for at most 6 months and forbid
+redistribution, so the data stays in the git-ignored `data/raw/`. `--min-votes` (default
+20) sets the cutoff; vote counts have grown since the Kaggle snapshot, so the same cutoff
+keeps about three times as many films a year. Merging this file into the build is a
+separate decision.
+
 ## Two film sets
 
 | Set | Rule | Used by |
