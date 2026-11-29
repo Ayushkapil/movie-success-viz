@@ -11,7 +11,7 @@ import { Segmented } from '@/components/Segmented'
 import { Tooltip } from '@/components/Tooltip'
 import { copy } from '@/content/copy'
 import { decadeTicks, inner, summarizeView01, view01Encoding, type View01Scale } from '@/lib/encodings'
-import { currency, currencyCompact, percent } from '@/lib/format'
+import { currency, currencyCompact, multiple } from '@/lib/format'
 import { color, type as typeScale, useGenreColor, useGenreList } from '@/lib/theme'
 import type { View01Data, View01Film } from '@/types/data'
 import { axisStyle, pointTransition, svgId, type ChartProps, type ViewProps } from './shared'
@@ -23,9 +23,9 @@ const HOVER_RADIUS = 24
 
 const POINT = { r: 2.5, opacity: 0.45, dimmedOpacity: 0.07 }
 
-/** Return on budget as a share: 1.5 means revenue was 2.5 times the budget. */
+/** Return on budget as a multiple, as in view 05: 2.5 means revenue was 2.5 times the budget. */
 function roi(film: Pick<View01Film, 'budget' | 'revenue'>): number {
-  return (film.revenue - film.budget) / film.budget
+  return film.revenue / film.budget
 }
 
 interface View01ChartProps extends ChartProps<View01Data> {
@@ -237,7 +237,7 @@ export function View01Chart({
             {t.tooltip.revenue}: {currencyCompact(hovered[fy])}
           </p>
           <p>
-            {t.tooltip.roi}: {percent(roi(hovered), 0)}
+            {t.tooltip.roi}: {multiple(roi(hovered))}
           </p>
         </Tooltip>
       )}
@@ -286,7 +286,7 @@ export function View01BudgetRevenue({ data, mode, annotate = false }: ViewProps<
           { label: t.columns.revenue, value: (f) => currency(f.revenue) },
           { label: t.columns.budgetAdj(data.cpi_base_year), value: (f) => currency(f.budget_adj) },
           { label: t.columns.revenueAdj(data.cpi_base_year), value: (f) => currency(f.revenue_adj) },
-          { label: t.columns.roi, value: (f) => percent(roi(f), 0) },
+          { label: t.columns.roi, value: (f) => multiple(roi(f)) },
         ]}
       />
     </div>

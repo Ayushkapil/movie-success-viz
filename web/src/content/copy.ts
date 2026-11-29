@@ -17,7 +17,7 @@ import {
   type View05Status,
   type View05TinyBudgets,
 } from '@/lib/encodings'
-import { currencyCompact, decimal, number, percent } from '@/lib/format'
+import { currencyCompact, decimal, multiple, number, percent } from '@/lib/format'
 import type { Meta, View01Data, View02Data, View03Data, View04Data, View05Data } from '@/types/data'
 
 /** 1st, 2nd, 3rd, 4th, 11th, 21st. */
@@ -330,7 +330,7 @@ export const copy = {
         })[metric],
       /** A metric value as the list and tooltip show it. */
       value: (metric: View05Metric, v: number): string =>
-        metric === 'roi' ? `${decimal(v, 1)}x` : metric === 'vote_average' ? decimal(v, 1) : currencyCompact(v),
+        metric === 'roi' ? multiple(v) : metric === 'vote_average' ? decimal(v, 1) : currencyCompact(v),
       controls: {
         metric: 'Success means',
         top: 'Top',
@@ -352,7 +352,7 @@ export const copy = {
         [
           `Return on budget explodes on tiny budgets, so the default floor, the ${ordinal(Math.round(percentile * 100))} percentile budget of ${currencyCompact(floor)}, leaves out ${number(tiny.excluded)} films.`,
           tiny.leader &&
-            `Without it, ${tiny.leader.title} would lead at ${decimal(tiny.leader.roi, 0)}x its ${currencyCompact(tiny.leader.budget)} budget.`,
+            `Without it, ${tiny.leader.title} would lead at ${multiple(tiny.leader.roi, 0)} its ${currencyCompact(tiny.leader.budget)} budget.`,
           tiny.doubtful &&
             `Some tiny budgets look like errors: ${tiny.doubtful.title} reports ${currencyCompact(tiny.doubtful.budget)} from ${number(tiny.doubtful.vote_count)} votes.`,
         ]

@@ -26,7 +26,7 @@ import {
   view05TinyBudgets,
   type Dims,
 } from './encodings'
-import { currencyCompact, decimal, number, percent } from './format'
+import { currencyCompact, decimal, multiple, number, percent } from './format'
 import { GENRE_SLOTS, makeGenreColor, OTHER_GENRE, OTHER_GRAY } from './theme'
 import { columnsToRows } from './useData'
 
@@ -60,6 +60,8 @@ describe('format', () => {
     expect(number(5285)).toBe('5,285')
     expect(percent(0.2956)).toBe('29.6%')
     expect(decimal(0.5328, 2)).toBe('0.53')
+    expect(multiple(3.24)).toBe('3.2x')
+    expect(multiple(12890.4, 0)).toBe('12,890x')
   })
 })
 
