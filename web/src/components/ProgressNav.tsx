@@ -6,6 +6,8 @@ export interface NavItem {
   label: string
   /** What is shown; the nav sits in the page margin, so it stays a few characters wide. */
   short: string
+  /** First item of a new part of the page (the extension, Methods): set off by a gap. */
+  groupStart?: boolean
 }
 
 /** Small fixed index of sections, highlighting the one the reader is in. */
@@ -18,7 +20,7 @@ export function ProgressNav({ items, current }: { items: NavItem[]; current: str
           // The accessible name starts with the visible text, so voice control can find the link.
           const name = item.label.startsWith(item.short) ? item.label : `${item.short}: ${item.label}`
           return (
-            <li key={item.id}>
+            <li key={item.id} className={item.groupStart ? 'pt-4' : undefined}>
               <a
                 href={`#${item.id}`}
                 aria-label={name}

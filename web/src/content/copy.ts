@@ -876,7 +876,7 @@ export const copy = {
   conclusion: {
     id: 'conclusion',
     title: 'So what predicts success?',
-    navLabel: 'End',
+    navLabel: 'Verdict',
     paragraphs: [
       // TEAM REVIEW: the whole conclusion is argument. It names one drawing choice per view.
       'Drawn the usual way, each of the first four charts gave a confident answer, and each answer came from a drawing choice rather than from the data. A truncated axis made budget look like a forecast of revenue. A truncated baseline made small rating differences look large. Stacked areas, with an unstable baseline, hid how individual genres changed. Nominal dollars made the biggest films all recent ones.',

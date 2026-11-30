@@ -37,11 +37,11 @@ const viewNav = (v: { id: string; kicker: string; title: string; navLabel: strin
 const navItems: NavItem[] = [
   ...Object.values(copy.views).map(viewNav),
   { id: copy.conclusion.id, label: copy.conclusion.title, short: copy.conclusion.navLabel },
-  { id: ext.intro.id, label: ext.intro.title, short: ext.intro.navLabel },
+  { id: ext.intro.id, label: ext.intro.title, short: ext.intro.navLabel, groupStart: true },
   ...[ext.views.v06, ext.views.v07, ext.views.v08, ext.views.v09].map(viewNav),
   { id: ext.modelIntro.id, label: ext.modelIntro.title, short: ext.modelIntro.navLabel },
   ...[ext.views.v10, ext.views.v11, ext.views.v12, ext.views.v13].map(viewNav),
-  { id: copy.methods.id, label: copy.methods.title, short: copy.methods.navLabel },
+  { id: copy.methods.id, label: copy.methods.title, short: copy.methods.navLabel, groupStart: true },
 ]
 
 /**
