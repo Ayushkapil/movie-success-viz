@@ -23,26 +23,37 @@ export type LoadState<T> =
   | { status: 'ready'; data: T }
 
 /**
- * Turn a columnar payload back into row objects. Throws if a column is missing or
+ * Turn a columnar payload back into row objects. A column listed in `codes` holds
+ * indexes into that list, and each row gets the text instead. Throws if a column is missing or
  * the columns have different lengths, so a broken file fails loudly instead of
  * rendering half a chart.
  */
 export function columnsToRows<T extends object>(
-  columns: Columns<T>,
+  columns: Columns<T> | { [K in keyof T]: unknown[] },
   count: number,
   keys: readonly (keyof T & string)[],
+  codes: Partial<Record<keyof T & string, string[]>> = {},
 ): T[] {
+  const cols = columns as Record<string, unknown[]>
   for (const key of keys) {
-    const column = columns[key] as unknown[] | undefined
+    const column = cols[key]
     if (!Array.isArray(column)) throw new Error(`column "${key}" is missing`)
     if (column.length !== count) {
       throw new Error(`column "${key}" has ${column.length} values, expected ${count}`)
+    }
+    const names = codes[key]
+    if (names && column.some((v) => typeof v !== 'number' || names[v] === undefined)) {
+      throw new Error(`column "${key}" has an index outside its ${names.length} codes`)
     }
   }
   const rows: T[] = []
   for (let i = 0; i < count; i += 1) {
     const row = {} as T
-    for (const key of keys) row[key] = columns[key][i] as T[typeof key]
+    for (const key of keys) {
+      const value = (cols[key] as unknown[])[i]
+      const names = codes[key]
+      row[key] = (names ? names[value as number] : value) as T[typeof key]
+    }
     rows.push(row)
   }
   return rows
@@ -68,8 +79,8 @@ const VIEW05_COLUMNS = [
 ] as const satisfies readonly (keyof View05Film)[]
 
 export function decodeView01(raw: unknown): View01Data {
-  const r = expectKeys(raw, ['count', 'downsampled', 'cpi_base_year', 'stats', 'films'], 'view01') as unknown as View01Raw
-  return { ...r, films: columnsToRows(r.films, r.count, VIEW01_COLUMNS) }
+  const { codes, ...r } = expectKeys(raw, ['count', 'downsampled', 'cpi_base_year', 'stats', 'films', 'codes'], 'view01') as unknown as View01Raw
+  return { ...r, films: columnsToRows<View01Film>(r.films, r.count, VIEW01_COLUMNS, codes) }
 }
 
 export function decodeView05(raw: unknown): View05Data {
@@ -90,12 +101,12 @@ const HONEST_COLUMNS = [
 ] as const satisfies readonly (keyof HonestPoint)[]
 
 export function decodeExtension(raw: unknown): ExtensionData {
-  const r = expectKeys(
+  const { codes, ...r } = expectKeys(
     raw,
-    ['count', 'min_vote_count', 'runtime_min_bin_n', 'pearson_runtime_rating', 'spearman_logvotes_rating', 'runtime_bins', 'top_voted', 'films'],
+    ['count', 'min_vote_count', 'runtime_min_bin_n', 'pearson_runtime_rating', 'spearman_logvotes_rating', 'runtime_bins', 'top_voted', 'films', 'codes'],
     'extension',
   ) as unknown as ExtensionRaw
-  return { ...r, films: columnsToRows(r.films, r.count, EXTENSION_COLUMNS) }
+  return { ...r, films: columnsToRows<ExtensionFilm>(r.films, r.count, EXTENSION_COLUMNS, codes) }
 }
 
 export function decodeMlRevenue(raw: unknown): MlRevenueData {

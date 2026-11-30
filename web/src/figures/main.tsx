@@ -29,7 +29,7 @@ import { View12Chart } from '@/views/View12Hits'
 import { View13Chart } from '@/views/View13Try'
 import '../index.css'
 
-const FIG = { width: 1200, height: 760, pad: 24, header: 112, footer: 36 } as const
+const FIG = { width: 1200, height: 760, pad: 24, header: 112, footer: 48 } as const
 const CHART = { width: FIG.width - 2 * FIG.pad, height: FIG.height - FIG.header - FIG.footer }
 const LEGEND = { size: 13, swatch: 5, gap: 6, spacing: 18 } as const
 
@@ -240,7 +240,6 @@ function Figure({ view, mode }: { view: ViewKey; mode: Mode }) {
   if (error) return <p>{error}</p>
   if (!parts) return null
   const t = HEADINGS[view]
-  const { dataset } = parts.meta
   return (
     <GenreColorContext.Provider value={makeGenreColor(parts.v03.genres)}>
       <GenreListContext.Provider value={coloredGenres(parts.v03.genres)}>
@@ -259,8 +258,11 @@ function Figure({ view, mode }: { view: ViewKey; mode: Mode }) {
             {parts.chart}
           </div>
           <svg ref={footer} width={FIG.width} height={FIG.footer} className="absolute bottom-0 left-0">
-            <text x={FIG.pad} y={22} fontSize={12} fill={color.inkMuted}>
-              {copy.figures.source(copy.site.title, dataset.name, dataset.author, dataset.license)}
+            <text x={FIG.pad} y={20} fontSize={12} fill={color.inkMuted}>
+              {copy.figures.source(copy.site.title, parts.meta)}
+            </text>
+            <text x={FIG.pad} y={38} fontSize={12} fill={color.inkMuted}>
+              {parts.meta.dataset_recent.notice}
             </text>
           </svg>
         </div>

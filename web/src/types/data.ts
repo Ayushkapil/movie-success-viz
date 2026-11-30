@@ -6,6 +6,12 @@
 /** A columnar payload: one array per field, all the same length. */
 export type Columns<T> = { [K in keyof T]: T[K][] }
 
+/** Columns where the K columns hold indexes into `codes[K]` instead of the text itself. */
+export type Coded<T, K extends keyof T & string> = Omit<Columns<T>, K> & { [P in K]: number[] }
+
+/** For each coded column, its values sorted; a film's index points into this list. */
+export type Codes<K extends string> = { [P in K]: string[] }
+
 // View 01: budget vs revenue scatter (financial set)
 
 export interface View01Stats {
@@ -39,7 +45,8 @@ export interface View01Raw {
   /** Year the *_adj columns are expressed in. */
   cpi_base_year: number
   stats: View01Stats
-  films: Columns<View01Film>
+  films: Coded<View01Film, 'genre'>
+  codes: Codes<'genre'>
 }
 
 export interface View01Data {
@@ -210,10 +217,11 @@ export interface ExtensionRaw {
   spearman_logvotes_rating: number
   runtime_bins: RuntimeBin[]
   top_voted: TopVotedFilm[]
-  films: Columns<ExtensionFilm>
+  films: Coded<ExtensionFilm, 'genre'>
+  codes: Codes<'genre'>
 }
 
-export type ExtensionData = Omit<ExtensionRaw, 'films'> & { films: ExtensionFilm[] }
+export type ExtensionData = Omit<ExtensionRaw, 'films' | 'codes'> & { films: ExtensionFilm[] }
 
 // View 09: studios (financial set)
 
@@ -394,8 +402,34 @@ export interface ExcludedFilm {
   reason: string
 }
 
+/** Rows or films per source: the Kaggle snapshot and the TMDB API. */
+export interface SourceCounts {
+  kaggle: number
+  tmdb_api: number
+}
+
 export interface Meta {
   dataset: { name: string; author: string; source: string; license: string; file: string }
+  /** Films from sources.switch_year on, fetched from the TMDB API by data/fetch_tmdb.py. */
+  dataset_recent: {
+    name: string
+    publisher: string
+    source: string
+    api: string
+    file: string
+    /** Attribution wording the TMDB API terms require. */
+    notice: string
+    fetched_at: string
+    year_first: number
+    year_last: number
+    min_vote_count: number
+  }
+  sources: {
+    switch_year: number
+    rule: string
+    raw_rows: SourceCounts
+    films: { catalogue: SourceCounts; financial: SourceCounts }
+  }
   build_timestamp: string
   latest_release_date: string
   steps: PipelineStep[]
@@ -423,6 +457,7 @@ export interface Meta {
     zero_money: string
     genre_counting: string
     inflation: string
+    recent_revenue: string
     lifetime_gross: string
   }
   cpi: {
@@ -434,6 +469,9 @@ export interface Meta {
     base_year: number
     base_value: number
     base_year_reason: string
+    /** Years after base_year: the mean of the months published so far. */
+    recent_years: { year: number; cpi: number; months: number }[]
+    recent_years_rule: string
   }
   view03: {
     partial_year_excluded: number

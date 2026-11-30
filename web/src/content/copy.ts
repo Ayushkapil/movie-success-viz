@@ -119,8 +119,8 @@ export const copy = {
   figures: {
     v05Passes: (top: string, metric: string) => `Top ${top} by ${metric}`,
     v05Rest: 'Every other film',
-    source: (title: string, dataset: string, author: string, license: string) =>
-      `${title} Data: ${dataset} by ${author} (${license}).`,
+    source: (title: string, m: Meta) =>
+      `${title} Data: ${m.dataset.name} by ${m.dataset.author} (${m.dataset.license}), films before ${m.sources.switch_year}; ${m.dataset_recent.name}, films ${m.dataset_recent.year_first} to ${m.dataset_recent.year_last}.`,
   },
 
   views: {
@@ -893,7 +893,9 @@ export const copy = {
     navLabel: 'Methods',
     dataTitle: 'Data',
     dataset: (m: Meta) =>
-      `${m.dataset.name} by ${m.dataset.author} (${m.dataset.license}), file ${m.dataset.file}, built from TMDB. Latest release date in the data: ${m.latest_release_date}.`,
+      `Two sources, both from TMDB. Films before ${m.sources.switch_year}: ${m.dataset.name} by ${m.dataset.author} (${m.dataset.license}), file ${m.dataset.file}. Films from ${m.dataset_recent.year_first} to ${m.dataset_recent.year_last}: the ${m.dataset_recent.name}, fetched ${m.dataset_recent.fetched_at.slice(0, 10)}. Latest release date in the data: ${m.latest_release_date}.`,
+    sources: (m: Meta) =>
+      `${m.sources.rule} The catalogue holds ${number(m.sources.films.catalogue.kaggle)} films from the snapshot and ${number(m.sources.films.catalogue.tmdb_api)} from the API; the financial set ${number(m.sources.films.financial.kaggle)} and ${number(m.sources.films.financial.tmdb_api)}.`,
     filmSets: (m: Meta) =>
       `Two film sets: the catalogue (${number(m.film_sets.catalogue.films)} films) for views 02 and 03, and the financial set (${number(m.film_sets.financial.films)} films) for views 01, 04 and 05.`,
     stepsCaption: 'Rows kept after each cleaning step',
@@ -905,7 +907,7 @@ export const copy = {
       `View 03 runs from ${m.view03.year_first} to ${m.view03.year_last}: the longest run of years that each have at least ${number(m.thresholds.genre_min_films_per_year)} catalogue films, because shares from a few dozen films swing wildly. ${m.view03.partial_year_excluded} is left out because the data stops partway through it (${number(m.view03.partial_year_films)} films, against ${number(m.view03.previous_year_films)} the year before).`,
       m.rules.duplicates,
       `${m.rules.zero_money} Budgets or revenues of ${currencyCompact(m.thresholds.suspect_money_threshold)} or less are treated as errors and dropped too.`,
-      `Inflation: ${m.cpi.description}, series ${m.cpi.series}, from the ${m.cpi.publisher}. Base year ${m.cpi.base_year}. ${m.cpi.base_year_reason} ${m.rules.inflation}`,
+      `Inflation: ${m.cpi.description}, series ${m.cpi.series}, from the ${m.cpi.publisher}. Base year ${m.cpi.base_year}. ${m.cpi.base_year_reason} ${m.cpi.recent_years_rule} ${m.rules.inflation}`,
       `Ratings use films with at least ${number(m.thresholds.min_vote_count)} votes, so a rating from a handful of voters cannot put a film at either end of the scale. ${percent(
         (m.vote_count_survivors.catalogue[String(m.thresholds.min_vote_count)] ?? 0) / m.film_sets.catalogue.films,
       )} of catalogue films meet it.`,
@@ -938,6 +940,8 @@ export const copy = {
       m.rules.lifetime_gross,
       `The data ends at ${m.latest_release_date}, so later films are missing, and every ranking here is a ranking within this dataset.`,
       'Budgets and revenues are figures reported to TMDB, not audited accounts. Most films do not report both, so the financial set is a small, uneven subset of the catalogue.',
+      m.rules.recent_revenue,
+      `The two sources were read years apart and filtered differently: films before ${m.sources.switch_year} include those with any number of votes, films from ${m.sources.switch_year} on only those with at least ${number(m.dataset_recent.min_vote_count)}. Film counts and genre shares can step at ${m.sources.switch_year} for that reason alone. Vote counts do not compare across the seam either: films before ${m.sources.switch_year} carry the votes counted when the snapshot was taken, films after it the votes counted on ${m.dataset_recent.fetched_at.slice(0, 10)}, so recent films lead any list ranked by votes (view 08).`,
       'Worldwide revenue is adjusted with US consumer prices, which ignores exchange rates and price changes in other countries.',
       'TMDB may list recent films more completely than old ones, so part of any growth over time can reflect the catalogue rather than the films.',
       // TEAM REVIEW
@@ -976,6 +980,7 @@ export const copy = {
     cpiSource: (m: Meta) => `${m.cpi.publisher}, consumer price index (series ${m.cpi.series})`,
     cpiUrl: 'https://www.bls.gov/cpi/',
     datasetSource: (m: Meta) => `${m.dataset.name}, ${m.dataset.author}, on Kaggle`,
+    recentSource: (m: Meta) => `${m.dataset_recent.name}, ${m.dataset_recent.publisher}`,
     creditsTitle: 'Credits',
     credits: (m: Meta) => `Built by ${copy.site.authors}. Data pipeline last run ${m.build_timestamp}.`,
   },

@@ -43,7 +43,7 @@ const CHART_MARGIN: Margin = { top: 16, right: 20, bottom: 44, left: 72 }
  * truncated to a sub-range where the trend looks steep). The top cut clips the biggest
  * budgets and hits, so the remaining cloud fills the frame and climbs from the lower left to
  * the upper right; the bottom cut drops the smallest films. Nominal dollars make the trend
- * look stronger than it is (r 0.73 nominal against 0.50 adjusted). No window makes the
+ * look stronger than it is (r 0.71 nominal against 0.55 adjusted). No window makes the
  * cloud genuinely tighter: every truncated window tried has a lower correlation than the
  * full range, so this one is chosen for the steep climb, not for a higher r.
  */

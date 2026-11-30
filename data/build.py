@@ -5,9 +5,14 @@ Run from the repo root:
     python data/build.py
 
 Inputs (in data/raw/, never committed):
-  - movies_metadata.csv: The Movies Dataset by Rounak Banik, Kaggle, CC0.
+  - movies_metadata.csv: The Movies Dataset by Rounak Banik, Kaggle, CC0. A snapshot of
+    TMDB taken in 2017. Used for films released before SOURCE_SWITCH_YEAR.
+  - tmdb_2017_2026.csv: films released from SOURCE_SWITCH_YEAR on, written by
+    data/fetch_tmdb.py from the TMDB API, in the same columns and format.
   - cpi_u.csv: US BLS CPI-U annual averages. Downloaded from the BLS Public Data API
     on the first run and cached here, so later runs work offline.
+  - cpi_u_recent.csv: CPI-U for the years after the base year, averaged over the
+    months BLS has published so far. Delete it to refresh.
 
 Outputs (in web/public/data/): one JSON file per view plus meta.json.
 
@@ -41,7 +46,10 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_DIR = ROOT / "data" / "raw"
 OUT_DIR = ROOT / "web" / "public" / "data"
 MOVIES_CSV = RAW_DIR / "movies_metadata.csv"
+TMDB_CSV = RAW_DIR / "tmdb_2017_2026.csv"
+TMDB_FETCH_LOG = RAW_DIR / "tmdb" / "fetch_log.json"
 CPI_CSV = RAW_DIR / "cpi_u.csv"
+CPI_RECENT_CSV = RAW_DIR / "cpi_u_recent.csv"
 
 # ---------------------------------------------------------------------------
 # Thresholds. These were confirmed with the team in Phase 1 (see PROGRESS.md).
@@ -58,7 +66,14 @@ MIN_VOTE_COUNT = 50
 VOTE_COUNT_CANDIDATES = [20, 50, 100]
 
 YEAR_MIN = 1915
-YEAR_MAX = 2017  # the dataset is a mid-2017 snapshot
+YEAR_MAX = 2026  # the TMDB API fetch runs to late 2026, so this year is partial
+
+# The Kaggle file is a 2017 snapshot, so 2017 itself is incomplete there. Films released
+# from this year on come from the TMDB API fetch instead (data/fetch_tmdb.py), and
+# Kaggle rows dated this year or later are dropped.
+SOURCE_SWITCH_YEAR = 2017
+SOURCE_KAGGLE = "kaggle"
+SOURCE_TMDB = "tmdb_api"
 
 RATING_BIN_WIDTH = 0.5
 RATING_BAND = (5.5, 7.5)
@@ -107,12 +122,24 @@ DATASET_CITATION = {
     "file": "movies_metadata.csv",
 }
 
+TMDB_CITATION = {
+    "name": "TMDB API",
+    "publisher": "TMDB (The Movie Database)",
+    "source": "https://www.themoviedb.org/",
+    "api": "https://developer.themoviedb.org/docs",
+    "file": TMDB_CSV.name,
+    # Required wording from the TMDB API terms of use.
+    "notice": "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+}
+
 
 # ---------------------------------------------------------------------------
 # Step logging
 # ---------------------------------------------------------------------------
 
 STEPS: list[dict] = []
+# Raw row count of each source file, for meta.json.
+SOURCE_ROWS: dict[str, int] = {}
 
 
 def log_step(branch: str, name: str, rows_before: int, rows_after: int) -> None:
@@ -168,8 +195,64 @@ def fetch_cpi_from_bls() -> pd.DataFrame:
     return pd.DataFrame(rows).sort_values("year").reset_index(drop=True)
 
 
-def load_cpi() -> tuple[pd.Series, str]:
-    """Return CPI by year, downloading and caching it on the first run."""
+def fetch_recent_cpi_from_bls() -> pd.DataFrame:
+    """CPI-U for the years after the base year: the mean of the months published so far.
+
+    BLS publishes an annual average only once a year is complete, and the 2025 one
+    skips October. Averaging the monthly values treats every year after the base year
+    the same way. Months BLS did not collect come back as "-" and are skipped.
+    """
+    first, last = CPI_BASE_YEAR + 1, YEAR_MAX
+    body = json.dumps(
+        {"seriesid": [CPI_SERIES], "startyear": str(first), "endyear": str(last)}
+    ).encode()
+    request = urllib.request.Request(
+        CPI_API_URL, data=body, headers={"Content-Type": "application/json"}
+    )
+    print(f"  fetching monthly CPI-U {first}-{last} from BLS")
+    with urllib.request.urlopen(request, timeout=30) as response:
+        payload = json.load(response)
+    if payload.get("status") != "REQUEST_SUCCEEDED":
+        raise RuntimeError(f"BLS API said: {payload.get('message')}")
+    months: dict[int, list[float]] = {}
+    for point in payload["Results"]["series"][0]["data"]:
+        period, value = point["period"], point["value"]
+        if period.startswith("M") and period != "M13" and value not in ("-", ""):
+            months.setdefault(int(point["year"]), []).append(float(value))
+    rows = [
+        {"year": year, "cpi": round(sum(values) / len(values), 3), "months": len(values)}
+        for year, values in sorted(months.items())
+    ]
+    return pd.DataFrame(rows, columns=["year", "cpi", "months"])
+
+
+def load_recent_cpi() -> tuple[pd.DataFrame, str]:
+    """Years after the base year, cached in CPI_RECENT_CSV."""
+    if CPI_RECENT_CSV.exists():
+        origin = f"cached file data/raw/{CPI_RECENT_CSV.name}"
+    else:
+        try:
+            recent = fetch_recent_cpi_from_bls()
+        except (urllib.error.URLError, RuntimeError, KeyError, TimeoutError) as error:
+            stop(
+                f"could not download monthly CPI-U from BLS ({error}). Save the monthly "
+                f"averages for {CPI_BASE_YEAR + 1}-{YEAR_MAX} as data/raw/"
+                f"{CPI_RECENT_CSV.name} with columns year,cpi,months."
+            )
+        recent.to_csv(CPI_RECENT_CSV, index=False)
+        origin = "BLS Public Data API v2, monthly values (downloaded this run)"
+    recent = pd.read_csv(CPI_RECENT_CSV)
+    if list(recent.columns) != ["year", "cpi", "months"]:
+        stop(f"data/raw/{CPI_RECENT_CSV.name} must have exactly the columns year,cpi,months")
+    return recent, origin
+
+
+def load_cpi() -> tuple[pd.Series, str, pd.DataFrame]:
+    """Return CPI by year, downloading and caching it on the first run.
+
+    Years up to the base year are BLS annual averages; later years are the mean of
+    the months published so far (see fetch_recent_cpi_from_bls).
+    """
     if CPI_CSV.exists():
         origin = f"cached file data/raw/{CPI_CSV.name}"
     else:
@@ -188,6 +271,13 @@ def load_cpi() -> tuple[pd.Series, str]:
     if list(cpi.columns) != ["year", "cpi"]:
         stop(f"data/raw/{CPI_CSV.name} must have exactly the columns year,cpi")
     series = cpi.set_index("year")["cpi"]
+    series = series[series.index <= CPI_BASE_YEAR]
+    recent = pd.DataFrame(columns=["year", "cpi", "months"])
+    if YEAR_MAX > CPI_BASE_YEAR:
+        recent, recent_origin = load_recent_cpi()
+        recent = recent[(recent["year"] > CPI_BASE_YEAR) & (recent["year"] <= YEAR_MAX)]
+        series = pd.concat([series, recent.set_index("year")["cpi"]])
+        origin = f"{origin}; years after {CPI_BASE_YEAR} from {recent_origin}"
     missing = [y for y in range(YEAR_MIN, YEAR_MAX + 1) if y not in series.index]
     if CPI_BASE_YEAR not in series.index:
         missing.append(CPI_BASE_YEAR)
@@ -195,7 +285,7 @@ def load_cpi() -> tuple[pd.Series, str]:
         stop(f"CPI file is missing years {missing}. Delete it to re-download.")
     if (series <= 0).any():
         stop("CPI file contains non-positive values.")
-    return series, origin
+    return series, origin, recent
 
 
 # ---------------------------------------------------------------------------
@@ -220,14 +310,24 @@ def load_and_parse() -> pd.DataFrame:
     """Steps shared by both film sets: load, fix ids, dedupe, coerce, parse."""
     if not MOVIES_CSV.exists():
         stop(f"missing {MOVIES_CSV}. Download it from {DATASET_CITATION['source']}.")
+    if not TMDB_CSV.exists():
+        stop(f"missing {TMDB_CSV}. Run python data/fetch_tmdb.py first.")
 
-    df = pd.read_csv(MOVIES_CSV, low_memory=False)
+    kaggle = pd.read_csv(MOVIES_CSV, low_memory=False).assign(source=SOURCE_KAGGLE)
+    tmdb = pd.read_csv(TMDB_CSV, low_memory=False).assign(source=SOURCE_TMDB)
+    if list(tmdb.columns) != list(kaggle.columns):
+        stop(f"{TMDB_CSV.name} does not have the same columns as {MOVIES_CSV.name}.")
+    SOURCE_ROWS[SOURCE_KAGGLE] = len(kaggle)
+    SOURCE_ROWS[SOURCE_TMDB] = len(tmdb)
+    # Both files go in as one raw table, so every later step only removes rows.
+    df = pd.concat([kaggle, tmdb], ignore_index=True)
     raw_rows = len(df)
     STEPS.append(
         {"branch": "shared", "step": "Raw rows", "rows_before": raw_rows,
          "rows_after": raw_rows, "dropped": 0}
     )
-    print(f"  [shared   ] {'Raw rows':<52} {raw_rows:>7,} rows")
+    print(f"  [shared   ] {'Raw rows':<52} {raw_rows:>7,} rows"
+          f"  ({len(kaggle):,} Kaggle + {len(tmdb):,} TMDB API)")
 
     # A few rows are shifted one column to the left, which puts a date in `id`.
     numeric_id = pd.to_numeric(df["id"], errors="coerce")
@@ -239,15 +339,25 @@ def load_and_parse() -> pd.DataFrame:
     for column in ["budget", "revenue", "vote_average", "vote_count", "runtime"]:
         df[column] = pd.to_numeric(df[column], errors="coerce")
 
-    # Duplicate ids differ only in popularity and vote_count, so keep the copy with
-    # the most votes (the more complete snapshot of that film).
+    # Duplicate ids within the Kaggle file differ only in popularity and vote_count, so
+    # keep the copy with the most votes (the more complete snapshot of that film). A
+    # film in both files keeps its TMDB API copy, which is newer.
     before = len(df)
-    df = df.sort_values(["id", "vote_count"], ascending=[True, False])
-    df = df.drop_duplicates("id", keep="first")
-    log_step("shared", "Drop duplicate ids (keep the most-voted copy)", before, len(df))
+    df["from_kaggle"] = df["source"] == SOURCE_KAGGLE
+    df = df.sort_values(["id", "from_kaggle", "vote_count"], ascending=[True, True, False])
+    df = df.drop_duplicates("id", keep="first").drop(columns="from_kaggle")
+    log_step("shared", "Drop duplicate ids (TMDB API copy, else most-voted)", before, len(df))
 
     df["release_date"] = pd.to_datetime(df["release_date"], errors="coerce")
     df["year"] = df["release_date"].dt.year
+
+    # The Kaggle snapshot stops partway through 2017, so from then on only the TMDB API
+    # rows count. Kaggle rows with no usable date stay; the catalogue drops them later.
+    before = len(df)
+    late_kaggle = (df["source"] == SOURCE_KAGGLE) & (df["year"] >= SOURCE_SWITCH_YEAR)
+    df = df[~late_kaggle]
+    log_step("shared", f"Drop Kaggle films from {SOURCE_SWITCH_YEAR} on (TMDB API has them)",
+             before, len(df))
 
     df["genre_list"] = df["genres"].map(parse_names)
     df["company_list"] = df["production_companies"].map(parse_names)
@@ -374,7 +484,7 @@ def build_view01(fin: pd.DataFrame) -> dict:
             "films_lost_money": lost_money,
             "share_lost_money": round(lost_money / len(fin), 4),
         },
-        "films": to_columns(fin, columns),
+        **extension.coded_films(fin, columns),
     }
 
 
@@ -419,14 +529,16 @@ def view03_year_range(films_per_year: pd.Series, partial_year: int) -> tuple[int
 def build_view03(catalogue: pd.DataFrame) -> tuple[dict, dict]:
     films_per_year = catalogue.groupby("year").size()
 
-    # The snapshot ends mid-2017. Check that against the data before excluding it.
+    # The data stops partway through the last year. Check that against the release
+    # dates before excluding it.
     partial_year = YEAR_MAX
     partial_count = int(films_per_year.get(partial_year, 0))
     previous_count = int(films_per_year.get(partial_year - 1, 0))
-    if partial_count >= 0.5 * previous_count:
+    latest = catalogue["release_date"].max()
+    if latest.year != partial_year or (latest.month, latest.day) == (12, 31):
         stop(
-            f"{partial_year} has {partial_count} films vs {previous_count} the year "
-            "before, so it does not look partial. Check the brief's assumption."
+            f"the latest release date is {latest.date()}, so {partial_year} does not "
+            "look partial. Check YEAR_MAX."
         )
 
     first, last = view03_year_range(films_per_year, partial_year)
@@ -527,7 +639,7 @@ def main() -> None:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     print("CPI")
-    cpi, cpi_origin = load_cpi()
+    cpi, cpi_origin, cpi_recent = load_cpi()
     print(f"  CPI-U loaded from {cpi_origin}; base {CPI_BASE_YEAR} = {cpi[CPI_BASE_YEAR]}")
 
     print("Cleaning")
@@ -556,8 +668,31 @@ def main() -> None:
         new_sizes[name] = write_json(name, plain(payload))
         print(f"  wrote {name:<22} {new_sizes[name] / 1024:>7.1f} KB")
 
+    fetch_log = json.loads(TMDB_FETCH_LOG.read_text()) if TMDB_FETCH_LOG.exists() else {}
     meta = {
         "dataset": DATASET_CITATION,
+        "dataset_recent": TMDB_CITATION | {
+            "fetched_at": fetch_log.get("fetched_at", ""),
+            "year_first": SOURCE_SWITCH_YEAR,
+            "year_last": YEAR_MAX,
+            "min_vote_count": int(fetch_log.get("min_votes", 0)),
+        },
+        "sources": {
+            "switch_year": SOURCE_SWITCH_YEAR,
+            "rule": f"Films released before {SOURCE_SWITCH_YEAR} come from the Kaggle "
+            f"snapshot; films from {SOURCE_SWITCH_YEAR} on come from the TMDB API, which "
+            f"was asked only for films with at least {int(fetch_log.get('min_votes', 0))} "
+            "votes. Both are TMDB data, read at different times, so vote counts and the "
+            "mix of films can shift at the seam.",
+            "raw_rows": dict(SOURCE_ROWS),
+            "films": {
+                set_name: {
+                    source: int((frame["source"] == source).sum())
+                    for source in (SOURCE_KAGGLE, SOURCE_TMDB)
+                }
+                for set_name, frame in [("catalogue", catalogue), ("financial", financial)]
+            },
+        },
         "build_timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "latest_release_date": catalogue["release_date"].max().date().isoformat(),
         "steps": STEPS,
@@ -606,6 +741,9 @@ def main() -> None:
             "all genre tags that year, so shares in a year sum to 1.",
             "inflation": "adjusted = nominal * (CPI base year / CPI release year), "
             "applied to budget and revenue.",
+            "recent_revenue": "Revenue is what TMDB lists on the day the data was "
+            "fetched. Films released in the last months of the data may still be in "
+            "cinemas, so their revenue can still grow.",
             "lifetime_gross": "Revenue is lifetime gross, which includes re-releases. "
             "Adjusting it by the original release year's CPI overstates older films "
             "that earned money in later re-releases.",
@@ -621,6 +759,12 @@ def main() -> None:
             "base_value": float(cpi[CPI_BASE_YEAR]),
             "base_year_reason": "Latest year whose annual average covers all 12 months; "
             "October 2025 was not collected due to the 2025 lapse in appropriations.",
+            "recent_years": [
+                {"year": int(row.year), "cpi": float(row.cpi), "months": int(row.months)}
+                for row in cpi_recent.itertuples()
+            ],
+            "recent_years_rule": f"Years after {CPI_BASE_YEAR} have no complete annual "
+            "average, so each uses the mean of the monthly values BLS has published.",
         },
         "view03": view03_info | {"year_first": view03["year_first"],
                                  "year_last": view03["year_last"]},

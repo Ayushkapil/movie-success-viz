@@ -18,7 +18,7 @@ RUNTIME_MIN_BIN_N = 30
 TOP_VOTED_N = 25
 STUDIO_TOP_N = 12
 UNKNOWN_STUDIO = "Unknown"
-DECADES = [1970, 1980, 1990, 2000, 2010]
+DECADES = [1970, 1980, 1990, 2000, 2010, 2020]
 CONCENTRATION_TOPS = [5, 10]
 
 
@@ -34,6 +34,24 @@ def log_step(steps: list[dict], name: str, rows_before: int, rows_after: int) ->
 def to_columns(df: pd.DataFrame, columns: list[str]) -> dict[str, list]:
     """Columnar layout, same as build.to_columns."""
     return {column: df[column].tolist() for column in columns}
+
+
+def code_column(columns: dict[str, list], name: str) -> list[str]:
+    """Replace a repeated text column with indexes into a sorted list of its values.
+
+    The genre names repeat on every film, so they cost far more bytes than an index.
+    Returns the list; the web loader maps the indexes back to names.
+    """
+    values = sorted(set(columns[name]))
+    index = {value: i for i, value in enumerate(values)}
+    columns[name] = [index[value] for value in columns[name]]
+    return values
+
+
+def coded_films(df: pd.DataFrame, columns: list[str]) -> dict:
+    """{"films": columns with genre as indexes, "codes": {"genre": names}}."""
+    films = to_columns(df, columns)
+    return {"films": films, "codes": {"genre": code_column(films, "genre")}}
 
 
 # ---------------------------------------------------------------------------
@@ -145,7 +163,7 @@ def build_extension_films(catalogue: pd.DataFrame, min_votes: int, steps: list[d
         "runtime_bins": runtime_bins(films),
         "top_voted": top[["id", "title", "year", "vote_count", "vote_average", "rating_rank"]]
         .to_dict("records"),
-        "films": to_columns(
+        **coded_films(
             films, ["id", "title", "year", "genre", "runtime", "vote_average", "vote_count"]
         ),
     }
@@ -264,8 +282,8 @@ def extension_meta(min_votes: int, steps: list[dict], extra: dict) -> dict:
             "reported separately and left out of the top 12 and the top 5/10 concentration. "
             "share_of_total_adj and the decade shares divide by all revenue including "
             "Unknown. median_revenue_adj_per_film is the median of the full (unsplit) "
-            "adjusted revenue of the company's films. The 2010s decade is partial "
-            "(the data ends mid-2017).",
+            "adjusted revenue of the company's films. The last decade is partial "
+            "(the data ends partway through it).",
         },
         **extra,
     }

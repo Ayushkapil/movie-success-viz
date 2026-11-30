@@ -42,6 +42,19 @@ describe('columnsToRows', () => {
     expect(() => columnsToRows({ id: [1, 2], title: ['a'] }, 2, ['id', 'title'])).toThrow(/title/)
   })
 
+  it('maps coded columns back to their names', () => {
+    const rows = columnsToRows<{ id: number; genre: string }>({ id: [1, 2, 3], genre: [1, 0, 1] }, 3, ['id', 'genre'], {
+      genre: ['Comedy', 'Drama'],
+    })
+    expect(rows.map((r) => r.genre)).toEqual(['Drama', 'Comedy', 'Drama'])
+  })
+
+  it('throws on an index outside the codes', () => {
+    expect(() =>
+      columnsToRows<{ id: number; genre: string }>({ id: [1], genre: [2] }, 1, ['id', 'genre'], { genre: ['Comedy', 'Drama'] }),
+    ).toThrow(/genre/)
+  })
+
   it('decodes every film in the real view 01 and 05 files', () => {
     const v1 = loadFixture('view01')
     const v5 = loadFixture('view05')

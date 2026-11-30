@@ -62,6 +62,14 @@ def assert_columns(films: dict, expected: list[str], count: int, where: str) -> 
     assert set(lengths.values()) == {count}, f"{where} column lengths differ: {lengths}"
 
 
+def assert_codes(payload: dict, where: str) -> None:
+    """A coded column holds valid indexes into payload["codes"][column], all used."""
+    for column, values in payload["codes"].items():
+        assert values == sorted(set(values)), f"{where} codes for {column} are not unique and sorted"
+        used = set(payload["films"][column])
+        assert used == set(range(len(values))), f"{where} {column} indexes do not match its codes"
+
+
 def check_extension(meta: dict, v5: dict) -> None:
     """Checks for the extension views and the ML outputs."""
     new = {name: load(name) for name in NEW_SIZE_BUDGETS}
@@ -87,6 +95,7 @@ def check_extension(meta: dict, v5: dict) -> None:
     ef = new["extension_films.json"]
     assert_columns(ef["films"], ["id", "title", "year", "genre", "runtime", "vote_average",
                                  "vote_count"], ef["count"], "extension_films.films")
+    assert_codes(ef, "extension_films")
     assert ef["min_vote_count"] == meta["thresholds"]["min_vote_count"]
     assert ef["count"] == meta["vote_count_survivors"]["catalogue"][str(ef["min_vote_count"])]
     assert min(ef["films"]["vote_count"]) >= ef["min_vote_count"]
@@ -109,7 +118,7 @@ def check_extension(meta: dict, v5: dict) -> None:
     assert "Unknown" not in [s["name"] for s in v9["studios"]]
     for row in v9["concentration"]:
         assert 0 < row["top5_share"] <= row["top10_share"] <= 1, row
-    assert [r["decade"] for r in v9["concentration"]] == [1970, 1980, 1990, 2000, 2010]
+    assert [r["decade"] for r in v9["concentration"]] == [1970, 1980, 1990, 2000, 2010, 2020]
 
     # ML: split counts match meta
     split = meta["ml"]["split"]
@@ -211,6 +220,7 @@ def main() -> None:
     assert min(films["budget"]) > money_floor and min(films["revenue"]) > money_floor
     assert min(films["year"]) >= year_min and max(films["year"]) <= year_max
     assert len(set(films["id"])) == v1["count"], "view01 has duplicate ids"
+    assert_codes(v1, "view01")
     assert v1["cpi_base_year"] == meta["cpi"]["base_year"]
     assert -1 <= v1["stats"]["pearson_r_nominal"] <= 1
     assert -1 <= v1["stats"]["pearson_r_loglog"] <= 1

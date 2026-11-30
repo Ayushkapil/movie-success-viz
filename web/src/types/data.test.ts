@@ -106,8 +106,9 @@ const view01: Schema<View01Raw> = {
     revenue: nums,
     budget_adj: nums,
     revenue_adj: nums,
-    genre: strs,
+    genre: nums,
   },
+  codes: { genre: strs },
 }
 
 const view02: Schema<View02Data> = {
@@ -194,7 +195,8 @@ const extension: Schema<ExtensionRaw> = {
     array: { lo: N, hi: N, open_low: B, open_high: B, n: N, mean: N, median: N, p25: N, p75: N, thin: B },
   },
   top_voted: { array: { id: N, title: S, year: N, vote_count: N, vote_average: N, rating_rank: N } },
-  films: { id: nums, title: strs, year: nums, genre: strs, runtime: nums, vote_average: nums, vote_count: nums },
+  films: { id: nums, title: strs, year: nums, genre: nums, runtime: nums, vote_average: nums, vote_count: nums },
+  codes: { genre: strs },
 }
 
 const view09: Schema<View09Data> = {
@@ -273,6 +275,19 @@ const extraStep = { step: S, rows_before: N, rows_after: N, dropped: N }
 
 const meta: Schema<Meta> = {
   dataset: { name: S, author: S, source: S, license: S, file: S },
+  dataset_recent: {
+    name: S, publisher: S, source: S, api: S, file: S, notice: S, fetched_at: S,
+    year_first: N, year_last: N, min_vote_count: N,
+  },
+  sources: {
+    switch_year: N,
+    rule: S,
+    raw_rows: { kaggle: N, tmdb_api: N },
+    films: {
+      catalogue: { kaggle: N, tmdb_api: N },
+      financial: { kaggle: N, tmdb_api: N },
+    },
+  },
   build_timestamp: S,
   latest_release_date: S,
   steps: { array: { branch: S, step: S, rows_before: N, rows_after: N, dropped: N } },
@@ -296,6 +311,7 @@ const meta: Schema<Meta> = {
     zero_money: S,
     genre_counting: S,
     inflation: S,
+    recent_revenue: S,
     lifetime_gross: S,
   },
   cpi: {
@@ -307,6 +323,8 @@ const meta: Schema<Meta> = {
     base_year: N,
     base_value: N,
     base_year_reason: S,
+    recent_years: { array: { year: N, cpi: N, months: N } },
+    recent_years_rule: S,
   },
   view03: {
     partial_year_excluded: N,

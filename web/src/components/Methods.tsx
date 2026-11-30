@@ -39,6 +39,7 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
 
         <Heading>{t.dataTitle}</Heading>
         <p className="mt-3">{t.dataset(meta)}</p>
+        <p className="mt-3">{t.sources(meta)}</p>
         <p className="mt-3">{t.filmSets(meta)}</p>
 
         <table className="tabular mt-6 w-full text-left text-sm">
@@ -102,6 +103,9 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
           items={[
             <li key="dataset">
               <Link href={meta.dataset.source}>{t.datasetSource(meta)}</Link>
+            </li>,
+            <li key="recent">
+              <Link href={meta.dataset_recent.source}>{t.recentSource(meta)}</Link>. {meta.dataset_recent.notice}
             </li>,
             <li key="cpi">
               <Link href={t.cpiUrl}>{t.cpiSource(meta)}</Link>
