@@ -6,10 +6,9 @@ Updated at the end of every session. Newest session first.
 
 ## Session 12 (2026-11-29): TMDB API films merged into the build (local only)
 
-**Status:** The user asked to merge the TMDB data into the build. Done in the working
-tree: data, site and docs now cover films to 2026-11-27. Nothing is committed, pushed or
-deployed, because the instructor has not yet said whether TMDB data may be used (see
-Session 11). Validation, type check and tests (79) pass; all figures re-exported.
+**Status:** The user asked to merge the TMDB data into the build. Done: data, site and
+docs now cover films to 2026-11-27. Committed, pushed and deployed at the user's request;
+the instructor has not yet said whether TMDB data may be used (see Session 11). Validation, type check and tests (79) pass; all figures re-exported.
 
 ### Completed
 
@@ -53,18 +52,22 @@ Session 11). Validation, type check and tests (79) pass; all figures re-exported
   15.0% in the 2000s, 18.3% in the 2010s); view 07's runtime curve is not strictly rising.
 - `npm run figures` sometimes fails on a cold start with "did not produce an SVG" (view 12
   once, view 13 once); a rerun of that view passes.
-- TMDB terms also ask for the TMDB logo next to the notice; not added yet.
+- TMDB terms also ask for the TMDB logo next to the notice. Added after the push: TMDB's
+  "Primary short (blue)" SVG from their Logos & Attribution page, saved as
+  `web/public/tmdb-logo.svg` and shown after the notice in Methods, Other sources, at text
+  height (smaller than the site title, as TMDB asks). Figure footers carry the notice only.
 - View 11: the honest model's month score is now slightly negative and shows as "-0.00" in
   the bar labels ("-0.002" in the table). Cosmetic; a format fix would print 0.00.
 
 ### Next step
 
-1. Instructor decision on TMDB data. If yes: commit in small steps, push, check the live
-   site. If no: revert the working tree to `e3b19cf`.
+1. Instructor decision on TMDB data. The merge was pushed and is live (commits `5c04b29`,
+   `6bad0b6`) at the user's request before that decision. If the answer is no, revert those
+   commits and the logo commit.
 2. Decide on the vote seam: refresh vote counts for pre-2017 films from the API, or keep
    the disclosure.
 3. Team: view 04 title, and the borderline TEAM REVIEW lines above.
-4. Add the TMDB logo (from TMDB's brand page) beside the notice.
+4. Refetch the TMDB API data within 6 months of 2026-11-29 (TMDB caching limit).
 
 ---
 

@@ -105,7 +105,12 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
               <Link href={meta.dataset.source}>{t.datasetSource(meta)}</Link>
             </li>,
             <li key="recent">
-              <Link href={meta.dataset_recent.source}>{t.recentSource(meta)}</Link>. {meta.dataset_recent.notice}
+              <Link href={meta.dataset_recent.source}>{t.recentSource(meta)}</Link>. {meta.dataset_recent.notice}{' '}
+              <img
+                src={`${import.meta.env.BASE_URL}tmdb-logo.svg`}
+                alt={t.tmdbLogoAlt}
+                className="inline-block h-[0.7em] w-auto align-baseline"
+              />
             </li>,
             <li key="cpi">
               <Link href={t.cpiUrl}>{t.cpiSource(meta)}</Link>

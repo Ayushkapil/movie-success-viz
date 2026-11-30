@@ -981,6 +981,7 @@ export const copy = {
     cpiUrl: 'https://www.bls.gov/cpi/',
     datasetSource: (m: Meta) => `${m.dataset.name}, ${m.dataset.author}, on Kaggle`,
     recentSource: (m: Meta) => `${m.dataset_recent.name}, ${m.dataset_recent.publisher}`,
+    tmdbLogoAlt: 'TMDB logo',
     creditsTitle: 'Credits',
     credits: (m: Meta) => `Built by ${copy.site.authors}. Data pipeline last run ${m.build_timestamp}.`,
   },
