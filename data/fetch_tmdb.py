@@ -75,7 +75,10 @@ class Tmdb:
         self.token = token
         self.limiter = RateLimiter(MAX_PER_SECOND)
 
-    def get(self, path: str, params: dict[str, str | int] | None = None) -> dict:
+    def get(
+        self, path: str, params: dict[str, str | int] | None = None, missing_ok: bool = False
+    ) -> dict | None:
+        """The JSON response. With missing_ok, a 404 (film removed from TMDB) returns None."""
         query = f"?{urllib.parse.urlencode(params)}" if params else ""
         request = urllib.request.Request(
             f"{API}{path}{query}",
@@ -87,6 +90,8 @@ class Tmdb:
                 with urllib.request.urlopen(request, timeout=30) as response:
                     return json.load(response)
             except urllib.error.HTTPError as err:
+                if err.code == 404 and missing_ok:
+                    return None
                 if err.code == 429 or err.code >= 500:
                     time.sleep(float(err.headers.get("Retry-After", 2 ** attempt)))
                     continue

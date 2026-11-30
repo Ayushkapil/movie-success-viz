@@ -429,6 +429,16 @@ export interface Meta {
     rule: string
     raw_rows: SourceCounts
     films: { catalogue: SourceCounts; financial: SourceCounts }
+    /** The Kaggle films' votes, read again from the TMDB API by data/fetch_votes.py. */
+    votes_refresh: {
+      kaggle_films: number
+      refreshed: number
+      not_on_tmdb: number
+      not_fetched: number
+      fetched_first: string
+      fetched_last: string
+      rule: string
+    }
   }
   build_timestamp: string
   latest_release_date: string

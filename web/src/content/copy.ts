@@ -51,6 +51,12 @@ function ordinal(n: number): string {
   return `${n}${suffix}`
 }
 
+/** "on 2026-11-30", or "between 2026-11-28 and 2026-11-30" when the days differ. */
+function dateSpan(first: string, last: string): string {
+  const [a, b] = [first.slice(0, 10), last.slice(0, 10)]
+  return a === b ? `on ${a}` : `between ${a} and ${b}`
+}
+
 /** A step under the chart. `mode` is what the chart shows while the step is active; "explore" hands the toggle to the reader. */
 export interface StepCopy {
   heading: string
@@ -941,7 +947,7 @@ export const copy = {
       `The data ends at ${m.latest_release_date}, so later films are missing, and every ranking here is a ranking within this dataset.`,
       'Budgets and revenues are figures reported to TMDB, not audited accounts. Most films do not report both, so the financial set is a small, uneven subset of the catalogue.',
       m.rules.recent_revenue,
-      `The two sources were read years apart and filtered differently: films before ${m.sources.switch_year} include those with any number of votes, films from ${m.sources.switch_year} on only those with at least ${number(m.dataset_recent.min_vote_count)}. Film counts and genre shares can step at ${m.sources.switch_year} for that reason alone. Vote counts do not compare across the seam either: films before ${m.sources.switch_year} carry the votes counted when the snapshot was taken, films after it the votes counted on ${m.dataset_recent.fetched_at.slice(0, 10)}, so recent films lead any list ranked by votes (view 08).`,
+      `The two sources were read years apart and filtered differently: films before ${m.sources.switch_year} include those with any number of votes, films from ${m.sources.switch_year} on only those with at least ${number(m.dataset_recent.min_vote_count)}. Film counts and genre shares can step at ${m.sources.switch_year} for that reason alone. Vote counts and ratings do compare: the older films' votes were read again from the TMDB API ${dateSpan(m.sources.votes_refresh.fetched_first, m.sources.votes_refresh.fetched_last)}, for ${number(m.sources.votes_refresh.refreshed)} of ${number(m.sources.votes_refresh.kaggle_films)} films. The ${number(m.sources.votes_refresh.not_on_tmdb)} that TMDB no longer lists keep the votes counted when the snapshot was taken.`,
       'Worldwide revenue is adjusted with US consumer prices, which ignores exchange rates and price changes in other countries.',
       'TMDB may list recent films more completely than old ones, so part of any growth over time can reflect the catalogue rather than the films.',
       // TEAM REVIEW

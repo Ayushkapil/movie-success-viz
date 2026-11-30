@@ -63,7 +63,8 @@ describe('view 07 (runtime)', () => {
 
   it('annotation adds a note for each thin group and renders on a phone', () => {
     const html = renderToStaticMarkup(<View07Chart data={data} mode="honest" annotate {...phone} />)
-    expect(html).toContain('Only ')
+    const thin = data.runtime_bins.filter((bin) => bin.thin).length
+    expect(html.split('Only ').length - 1).toBe(thin)
   })
 })
 

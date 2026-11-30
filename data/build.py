@@ -9,6 +9,8 @@ Inputs (in data/raw/, never committed):
     TMDB taken in 2017. Used for films released before SOURCE_SWITCH_YEAR.
   - tmdb_2017_2026.csv: films released from SOURCE_SWITCH_YEAR on, written by
     data/fetch_tmdb.py from the TMDB API, in the same columns and format.
+  - tmdb_votes.csv: today's vote_count and vote_average for every Kaggle film id,
+    written by data/fetch_votes.py, so both sources count votes on the same day.
   - cpi_u.csv: US BLS CPI-U annual averages. Downloaded from the BLS Public Data API
     on the first run and cached here, so later runs work offline.
   - cpi_u_recent.csv: CPI-U for the years after the base year, averaged over the
@@ -48,6 +50,7 @@ OUT_DIR = ROOT / "web" / "public" / "data"
 MOVIES_CSV = RAW_DIR / "movies_metadata.csv"
 TMDB_CSV = RAW_DIR / "tmdb_2017_2026.csv"
 TMDB_FETCH_LOG = RAW_DIR / "tmdb" / "fetch_log.json"
+VOTES_CSV = RAW_DIR / "tmdb_votes.csv"
 CPI_CSV = RAW_DIR / "cpi_u.csv"
 CPI_RECENT_CSV = RAW_DIR / "cpi_u_recent.csv"
 
@@ -140,6 +143,8 @@ TMDB_CITATION = {
 STEPS: list[dict] = []
 # Raw row count of each source file, for meta.json.
 SOURCE_ROWS: dict[str, int] = {}
+# How the Kaggle films' votes were refreshed, for meta.json.
+VOTES_REFRESH: dict[str, object] = {}
 
 
 def log_step(branch: str, name: str, rows_before: int, rows_after: int) -> None:
@@ -312,6 +317,8 @@ def load_and_parse() -> pd.DataFrame:
         stop(f"missing {MOVIES_CSV}. Download it from {DATASET_CITATION['source']}.")
     if not TMDB_CSV.exists():
         stop(f"missing {TMDB_CSV}. Run python data/fetch_tmdb.py first.")
+    if not VOTES_CSV.exists():
+        stop(f"missing {VOTES_CSV}. Run python data/fetch_votes.py first.")
 
     kaggle = pd.read_csv(MOVIES_CSV, low_memory=False).assign(source=SOURCE_KAGGLE)
     tmdb = pd.read_csv(TMDB_CSV, low_memory=False).assign(source=SOURCE_TMDB)
@@ -359,10 +366,44 @@ def load_and_parse() -> pd.DataFrame:
     log_step("shared", f"Drop Kaggle films from {SOURCE_SWITCH_YEAR} on (TMDB API has them)",
              before, len(df))
 
+    df = refresh_kaggle_votes(df)
+
     df["genre_list"] = df["genres"].map(parse_names)
     df["company_list"] = df["production_companies"].map(parse_names)
     # Primary genre rule: the first genre TMDB lists for the film.
     df["genre"] = df["genre_list"].map(lambda names: names[0] if names else None)
+    return df
+
+
+def refresh_kaggle_votes(df: pd.DataFrame) -> pd.DataFrame:
+    """Replace the Kaggle films' 2017 votes with today's, read by data/fetch_votes.py.
+
+    The Kaggle snapshot counted votes in 2017 and the TMDB API films were counted when
+    fetched, so without this, recent films lead any ranking by votes only because they
+    were counted later. Films TMDB no longer has keep their Kaggle values and are counted.
+    No rows are removed, so this is not a logged step.
+    """
+    votes = pd.read_csv(VOTES_CSV)
+    found = votes[votes["found"]].set_index("id")
+    kaggle = df["source"] == SOURCE_KAGGLE
+    hit = kaggle & df["id"].isin(found.index)
+    df = df.copy()
+    df.loc[hit, "vote_count"] = df.loc[hit, "id"].map(found["vote_count"]).to_numpy()
+    df.loc[hit, "vote_average"] = df.loc[hit, "id"].map(found["vote_average"]).to_numpy()
+    fetched = pd.to_datetime(votes["fetched_at"], utc=True)
+    VOTES_REFRESH.update(
+        {
+            "kaggle_films": int(kaggle.sum()),
+            "refreshed": int(hit.sum()),
+            "not_on_tmdb": int((kaggle & df["id"].isin(votes.loc[~votes["found"], "id"])).sum()),
+            "not_fetched": int((kaggle & ~df["id"].isin(votes["id"])).sum()),
+            "fetched_first": fetched.min().date().isoformat(),
+            "fetched_last": fetched.max().date().isoformat(),
+        }
+    )
+    print(f"  [shared   ] Votes refreshed for {hit.sum():,} of {kaggle.sum():,} Kaggle films "
+          f"({VOTES_REFRESH['not_on_tmdb']:,} no longer on TMDB, "
+          f"{VOTES_REFRESH['not_fetched']:,} not fetched)")
     return df
 
 
@@ -682,9 +723,16 @@ def main() -> None:
             "rule": f"Films released before {SOURCE_SWITCH_YEAR} come from the Kaggle "
             f"snapshot; films from {SOURCE_SWITCH_YEAR} on come from the TMDB API, which "
             f"was asked only for films with at least {int(fetch_log.get('min_votes', 0))} "
-            "votes. Both are TMDB data, read at different times, so vote counts and the "
-            "mix of films can shift at the seam.",
+            "votes. Both are TMDB data. The Kaggle films' vote counts and ratings were read "
+            "again from the TMDB API, so both sources count votes as of the same weeks; the "
+            "mix of films can still shift at the seam.",
             "raw_rows": dict(SOURCE_ROWS),
+            "votes_refresh": dict(VOTES_REFRESH)
+            | {
+                "rule": "vote_count and vote_average of every Kaggle film were read again "
+                "from the TMDB API (data/fetch_votes.py) and replace the 2017 values. Films "
+                "TMDB no longer lists keep their 2017 values.",
+            },
             "films": {
                 set_name: {
                     source: int((frame["source"] == source).sum())

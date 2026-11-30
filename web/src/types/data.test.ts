@@ -287,6 +287,10 @@ const meta: Schema<Meta> = {
       catalogue: { kaggle: N, tmdb_api: N },
       financial: { kaggle: N, tmdb_api: N },
     },
+    votes_refresh: {
+      kaggle_films: N, refreshed: N, not_on_tmdb: N, not_fetched: N,
+      fetched_first: S, fetched_last: S, rule: S,
+    },
   },
   build_timestamp: S,
   latest_release_date: S,

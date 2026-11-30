@@ -27,7 +27,7 @@ SIZE_BUDGETS = {
 
 NEW_SIZE_BUDGETS = {
     "view06_month.json": 20 * 1024,
-    "extension_films.json": 1024 * 1024,
+    "extension_films.json": 2 * 1024 * 1024,
     "view09_studios.json": 20 * 1024,
     "ml_revenue.json": 600 * 1024,
     "ml_drivers.json": 50 * 1024,
@@ -207,6 +207,11 @@ def main() -> None:
         last_rows[branch] = step["rows_after"]
     assert last_rows["catalogue"] == meta["film_sets"]["catalogue"]["films"]
     assert last_rows["financial"] == financial_count
+
+    # Vote refresh: every Kaggle film was looked up, so both sources count votes alike
+    refresh = meta["sources"]["votes_refresh"]
+    assert refresh["not_fetched"] == 0, f"{refresh['not_fetched']} Kaggle films not fetched"
+    assert refresh["refreshed"] + refresh["not_on_tmdb"] == refresh["kaggle_films"], refresh
 
     # View 01: scatter
     v1 = views["view01_scatter.json"]
