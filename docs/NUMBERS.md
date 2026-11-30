@@ -36,17 +36,17 @@ Data: `view02_ratings.json` (type `View02Data`). Catalogue film set, films with 
 
 | Where | Says | Source | Value |
 |---|---|---|---|
-| Loaded line | Films and number of bins | `count`, `counts.length` | 19,974 films in 20 bins |
+| Loaded line | Films and number of bins | `count`, `counts.length` | 33,099 films in 20 bins |
 | Caption, honest | Minimum votes for a film to count | `min_vote_count` | Zero baseline, full 0 to 10 range. Only films with at least 50 votes, so a rating from a handful of voters cannot put a film at either end. |
-| Annotation (honest) | Mean and median label | `stats.mean`, `stats.median` | Mean 6.41, median 6.4 |
-| Annotation (honest) | Shaded band: share of films and band edges | `stats.share_in_band`, `stats.band_low`, `stats.band_high` | 77.7% of films rate 5.5 to 7.5 |
-| Step 2 annotation (misleading) | Y axis start, drawn ratio, real ratio of tallest to shortest visible bar | `counts` in bins inside the x window; `view02Distortion` in `encodings.ts` | The y axis starts at 1,400, not 0. The tallest bar is drawn 17 times the height of the shortest; it holds 2.8 times as many films. |
-| Axis, misleading | X window (5th and 95th percentile of rating, rounded) | `stats.p5`, `stats.p95` | 5 to 8 (p5 4.97, p95 7.75) |
-| Axis, misleading | Y axis range | `counts` (min of bins in window, max of all, nice) | 1,400 to 4,400 |
-| Axis, honest | X and Y range | fixed 0 to 10; 0 to max of `counts` | 0 to 10; 0 to 4,375 |
+| Annotation (honest) | Mean and median label | `stats.mean`, `stats.median` | Mean 6.38, median 6.4 |
+| Annotation (honest) | Shaded band: share of films and band edges | `stats.share_in_band`, `stats.band_low`, `stats.band_high` | 77.6% of films rate 5.5 to 7.5 |
+| Step 2 annotation (misleading) | Y axis start, drawn ratio, real ratio of tallest to shortest visible bar | `counts` in bins inside the x window; `view02Distortion` in `encodings.ts` | The y axis starts at 2,000, not 0. The tallest bar is drawn 22 times the height of the shortest; it holds 3.4 times as many films. |
+| Axis, misleading | X window (5th and 95th percentile of rating, rounded) | `stats.p5`, `stats.p95` | 5 to 8 (p5 4.85, p95 7.69) |
+| Axis, misleading | Y axis range | `counts` (min of bins in window, max of all, nice) | 2,000 to 8,000 |
+| Axis, honest | X and Y range | fixed 0 to 10; 0 to max of `counts` | 0 to 10; 0 to 7,565 |
 | Axis label | Rating scale | fixed constant (`view02Encoding`, x domain 0 to 10) | Average rating (0 to 10) |
-| Tooltip | Bin range, film count, share of all films | `bin_edges[i]`, `bin_edges[i+1]`, `counts[i]`, `count` | tallest bin: 6.5 to 7.0: 4,375 films (21.9%) |
-| Table (hidden) | Rating from, rating to, films, one row per bin | `bin_edges`, `counts` | 20 rows, counts: 0, 0, 0, 1, 2, 8, 24, 88, 236, 656, 1673, 3233, 4301, 4375, 3300, 1577, 433, 57, 8, 2 |
+| Tooltip | Bin range, film count, share of all films | `bin_edges[i]`, `bin_edges[i+1]`, `counts[i]`, `count` | tallest bin: 6.5 to 7.0: 7,565 films (22.9%) |
+| Table (hidden) | Rating from, rating to, films, one row per bin | `bin_edges`, `counts` | 20 rows, counts: 0, 0, 0, 3, 8, 26, 66, 191, 538, 1186, 2749, 5036, 7351, 7565, 5510, 2255, 543, 63, 7, 2 |
 
 ## View 03: Which genres are actually growing?
 
@@ -133,8 +133,8 @@ Data: `view05_films.json` (type `View05Data`), plus `meta.json` for the base yea
 | Control: Top | Default share of films that count as successful (slider 1% to 50%) | constant `VIEW05_DEFAULT_TOP` in `encodings.ts` | 10% |
 | Control: Min budget (return on budget only) | Default floor and its percentile (slider 0% to 50%) | 10th percentile of `films.budget` | $1.8M (10th percentile); exact value $1,800,000 |
 | Control: Min votes (rating only) | Default vote floor (slider 0 to 1,000) | `meta.json` → `thresholds.min_vote_count` | 50 |
-| Readout (all metrics) | Films passing at least one definition, and all five, at defaults | `view05Overlap`: union and intersection of the five success sets | At the default settings, 1,787 films pass at least one definition. Only 59 pass every one. |
-| Caveat (return on budget) | Films the floor leaves out, percentile and floor value | count of `films` where `budget` < the 10th percentile | Return on budget explodes on tiny budgets, so the default floor, the 10th percentile budget of $1.8M, leaves out 756 films. Without it, Paranormal Activity would lead at 12,890x its $15K budget. Some tiny budgets look like errors: The Tiger: An Old Hunter's Tale reports $5K from 17 votes. |
+| Readout (all metrics) | Films passing at least one definition, and all five, at defaults | `view05Overlap`: union and intersection of the five success sets | At the default settings, 1,765 films pass at least one definition. Only 63 pass every one. |
+| Caveat (return on budget) | Films the floor leaves out, percentile and floor value | count of `films` where `budget` < the 10th percentile | Return on budget explodes on tiny budgets, so the default floor, the 10th percentile budget of $1.8M, leaves out 756 films. Without it, Paranormal Activity would lead at 12,890x its $15K budget. Some tiny budgets look like errors: Agak Laen reports $60K from 40 votes. |
 | Caveat, phone form | Same figures, shorter text | same | Tiny budgets make return on budget explode, so the default floor ($1.8M, 10th percentile) leaves out 756 films. |
 | Axis, x | Budget range, log, widened to powers of ten | min and max of `films.budget` | $1K to $1B |
 | Axis, y | Rating range | fixed constant 0 to 10 (`view05Encoding`) | 0 to 10 |
@@ -149,7 +149,7 @@ Readout by metric at the defaults. "Pass" line is `current(passed, eligible, cut
 | Revenue in 2024 dollars (`revenue_adj`) | 762 of 7,617 eligible films pass, at $404.5M or more. | Gone with the Wind (1939), $9B |
 | Profit (`profit`) | 762 of 7,617 eligible films pass, at $169.2M or more. | Avengers: Endgame (2019), $2.6B |
 | Return on budget (`roi`) | 687 of 6,861 eligible films pass, at 7.0x or more. | Gone with the Wind (1939), 100.0x |
-| Average rating (`vote_average`) | 736 of 6,473 eligible films pass, at 7.5 or more. | Dilwale Dulhania Le Jayenge (1995), 9.1 |
+| Average rating (`vote_average`) | 722 of 7,183 eligible films pass, at 7.6 or more. | Rite Here Rite Now (2024), 9.0 |
 
 Values depend on the controls (metric dropdown, Top, Min budget, Min votes). The table above is the defaults; the page opens on Revenue. Min budget applies only to Return on budget and Min votes only to Average rating. The list value uses `t.value`: money in compact form, return as a multiple (`roi`, revenue / budget), rating to one decimal.
 
@@ -204,37 +204,37 @@ Data: `extension_films.json` (type `ExtensionData`). Catalogue films with at lea
 
 | Where | Says | Source | Value |
 |---|---|---|---|
-| Loaded line | Films in the file | `count` | 19,974 films loaded |
-| Caption | Vote floor, Pearson r, share of rating differences explained (r squared), group size floor, films outside the drawn running times | `min_vote_count`, `pearson_runtime_rating`, `runtime_min_bin_n`, `films.runtime` against `runtimeDomain` | Films with at least 50 votes. Pearson r = 0.19: a weak link, with running time accounting for about 3% of the differences in rating. Rating axis from 0 to 10. Dashed hollow marks: groups of fewer than 30 films. 421 films run outside the drawn range of running times and are left out of the picture, not out of the groups. |
+| Loaded line | Films in the file | `count` | 33,099 films loaded |
+| Caption | Vote floor, Pearson r, share of rating differences explained (r squared), group size floor, films outside the drawn running times | `min_vote_count`, `pearson_runtime_rating`, `runtime_min_bin_n`, `films.runtime` against `runtimeDomain` | Films with at least 50 votes. Pearson r = 0.17: a weak link, with running time accounting for about 3% of the differences in rating. Rating axis from 0 to 10. Dashed hollow marks: groups of fewer than 30 films. 884 films run outside the drawn range of running times and are left out of the picture, not out of the groups. |
 | Step 1 text | Rating axis range, typed | wording | "The rating axis runs the full 0 to 10." |
 | Axis, y | Rating | fixed 0 to 10 in the view, ticks 0, 2, 4, 6, 8, 10 | Average rating (0 to 10) |
 | Axis, x | Running time: first bin start minus 20 to last bin end plus 10 | `runtime_bins` (`lo`, `hi`) via `runtimeDomain` | 40 to 220 minutes |
 | Axis, x ticks | Bin edges between the open ends, every 2nd (every 4th on a narrow chart) | `runtime_bins.hi` via `runtimeTicks` | 70, 90, 110, 130, 150, 170, 190 (narrow: 70, 110, 150, 190) |
 | Open group labels | Name of the two open groups, on the chart | `runtime_bins` open flags | under 70; 200+ |
-| Step 3 annotation | Films held by each thin group (groups with `thin` set) | `runtime_bins.n` | Only 27 films (the group 190 to 200) |
-| Tooltip | Group, film count, median, middle half, thin warning | `runtime_bins` (`n`, `median`, `p25`, `p75`, `thin`) | e.g. 100 to 110 min: 4,282 films, median 6.4, middle half 5.9 to 6.9 |
-| Dots | One faint dot per film, inside the drawn range | `films` (`runtime`, `vote_average`) | 19,974 films in the file, 19,553 inside the drawn range |
+| Step 3 annotation | Films held by each thin group (groups with `thin` set) | `runtime_bins.n` | none at current data (no group is under 30 films; the smallest, 190 to 200, holds 40) |
+| Tooltip | Group, film count, median, middle half, thin warning | `runtime_bins` (`n`, `median`, `p25`, `p75`, `thin`) | e.g. 100 to 110 min: 6,771 films, median 6.4, middle half 5.9 to 6.9 |
+| Dots | One faint dot per film, inside the drawn range | `films` (`runtime`, `vote_average`) | 33,099 films in the file, 32,215 inside the drawn range |
 | Table (hidden) | Group, films, median, 25th and 75th percentile | `runtime_bins` | 15 rows (below) |
 
 Table rows (`n`, `median`, `p25`, `p75`):
 
 | Group | Films | Median | 25th | 75th |
 |---|---|---|---|---|
-| under 70 | 733 | 6.9 | 6.4 | 7.4 |
-| 70 to 80 | 527 | 6.5 | 5.8 | 7.1 |
-| 80 to 90 | 2,779 | 6.0 | 5.4 | 6.7 |
-| 90 to 100 | 5,431 | 6.1 | 5.6 | 6.7 |
-| 100 to 110 | 4,282 | 6.4 | 5.9 | 6.9 |
-| 110 to 120 | 2,735 | 6.6 | 6.1 | 7.1 |
-| 120 to 130 | 1,581 | 6.8 | 6.3 | 7.2 |
-| 130 to 140 | 864 | 6.9 | 6.5 | 7.3 |
-| 140 to 150 | 404 | 7.0 | 6.5 | 7.4 |
-| 150 to 160 | 237 | 7.2 | 6.5 | 7.5 |
-| 160 to 170 | 143 | 7.0 | 6.5 | 7.5 |
-| 170 to 180 | 101 | 7.2 | 6.7 | 7.7 |
-| 180 to 190 | 57 | 7.3 | 6.8 | 7.6 |
-| 190 to 200 | 27 | 7.4 | 7.4 | 7.6 |
-| 200+ | 73 | 7.5 | 6.9 | 8.0 |
+| under 70 | 1,498 | 6.9 | 6.5 | 7.3 |
+| 70 to 80 | 1,126 | 6.5 | 5.8 | 7.0 |
+| 80 to 90 | 5,110 | 6.1 | 5.4 | 6.7 |
+| 90 to 100 | 9,198 | 6.1 | 5.6 | 6.7 |
+| 100 to 110 | 6,771 | 6.4 | 5.9 | 6.9 |
+| 110 to 120 | 4,095 | 6.6 | 6.2 | 7.1 |
+| 120 to 130 | 2,364 | 6.8 | 6.3 | 7.2 |
+| 130 to 140 | 1,253 | 6.9 | 6.5 | 7.3 |
+| 140 to 150 | 623 | 7.0 | 6.5 | 7.4 |
+| 150 to 160 | 380 | 7.0 | 6.5 | 7.4 |
+| 160 to 170 | 229 | 7.0 | 6.5 | 7.5 |
+| 170 to 180 | 179 | 7.0 | 6.6 | 7.5 |
+| 180 to 190 | 102 | 7.1 | 6.7 | 7.6 |
+| 190 to 200 | 40 | 7.4 | 6.8 | 7.6 |
+| 200+ | 131 | 7.5 | 7.0 | 7.9 |
 
 In the file but not shown on the site as a figure: `runtime_bins.mean`, `films.genre`, `spearman_logvotes_rating` (shown in view 08).
 
@@ -244,48 +244,48 @@ Data: `extension_films.json` (type `ExtensionData`), the same file as view 07. O
 
 | Where | Says | Source | Value |
 |---|---|---|---|
-| Loaded line | Films in the file | `count` | 19,974 films loaded |
-| Caption | Vote floor, Spearman correlation | `min_vote_count`, `spearman_logvotes_rating` | Films with at least 50 votes. Log vote axis. Spearman rank correlation between votes and rating: 0.17, a weak positive link. Rating axis from 0 to 10. |
-| Note under the chart (annotated steps) | Number of most voted films, how many of them rate above the median film (all), best rank among them, median rank among them, total films; highest rated film with rating and votes | `top_voted.length`, `top_voted.rating_rank` (min and median), `films.length`, `films.vote_average` and `vote_count` | All 25 of the most voted films rate above the median film, yet the best placed of them is 51st by rating and the middle one is 1325th of 19,974. The highest rated film, The Way to the Heart, has 9.9 from 143 votes. |
+| Loaded line | Films in the file | `count` | 33,099 films loaded |
+| Caption | Vote floor, Spearman correlation | `min_vote_count`, `spearman_logvotes_rating` | Films with at least 50 votes. Log vote axis. Spearman rank correlation between votes and rating: 0.24, a weak positive link. Rating axis from 0 to 10. |
+| Note under the chart (annotated steps) | Number of most voted films, how many of them rate above the median film (all), best rank among them, median rank among them, total films; highest rated film with rating and votes | `top_voted.length`, `top_voted.rating_rank` (min and median), `films.length`, `films.vote_average` and `vote_count` | All 25 of the most voted films rate above the median film, yet the best placed of them is 26th by rating and the middle one is 214th of 33,099. The highest rated film, The Way to the Heart, has 9.9 from 143 votes. |
 | Label on the accent ring | Highest rated film | `films` with the maximum `vote_average` | Highest rated: The Way to the Heart |
 | Names on dark dots | Up to 5 of the 25 most voted film titles, none closer than 15 px vertically, cut to 26 characters | `top_voted.title`; which ones depend on chart height | not fixed; chosen from the list in the table below |
 | Axis, y | Rating | fixed 0 to 10, ticks 0, 2, 4, 6, 8, 10 | Average rating (0 to 10) |
-| Axis, x | Log vote axis, from 0.8 times the fewest votes to 1.2 times the most | min and max of `films.vote_count` | 40 to 40,208 votes (min 50, max 33,507) |
+| Axis, x | Log vote axis, from 0.8 times the fewest votes to 1.2 times the most | min and max of `films.vote_count` | 40 to 50,498 votes (min 50, max 42,082) |
 | Axis, x ticks | Powers of ten inside the range | fixed list 100, 1,000, 10,000 filtered to the range | 100, 1,000, 10,000 |
-| Tooltip | Title, year, rating, votes, rank by rating among all films | `films` fields; `top_voted.rating_rank` for the 25 most voted | e.g. Avengers: Infinity War (2018): 8.2 from 33,507 votes. Rated 160th of 19,974 (rank shown only for the 25 most voted films) |
+| Tooltip | Title, year, rating, votes, rank by rating among all films | `films` fields; `top_voted.rating_rank` for the 25 most voted | e.g. Avengers: Infinity War (2018): 8.2 from 33,507 votes. Rated 214th of 33,099 (rank shown only for the 25 most voted films) |
 | Table (hidden) | Film, year, votes, average rating, for the most voted | `top_voted` | 25 rows |
 
-The 25 most voted films (`top_voted`), as the tooltip shows them (rating, votes, `rating_rank` of 19,974):
+The 25 most voted films (`top_voted`), as the tooltip shows them (rating, votes, `rating_rank` of 33,099):
 
 | Film | Rating | Votes | Rated |
 |---|---|---|---|
-| Avengers: Infinity War (2018) | 8.2 | 33,507 | 160th |
-| Avengers: Endgame (2019) | 8.2 | 29,552 | 160th |
-| Joker (2019) | 8.1 | 28,780 | 257th |
-| Spider-Man: Homecoming (2017) | 7.3 | 24,318 | 2693rd |
-| Black Panther (2018) | 7.4 | 24,314 | 2172nd |
-| Guardians of the Galaxy Vol. 2 (2017) | 7.6 | 23,817 | 1325th |
-| Spider-Man: No Way Home (2021) | 7.9 | 23,645 | 533rd |
-| Thor: Ragnarok (2017) | 7.6 | 22,833 | 1325th |
-| Coco (2017) | 8.2 | 21,951 | 160th |
-| Parasite (2019) | 8.5 | 21,806 | 51st |
-| Wonder Woman (2017) | 7.2 | 21,414 | 3318th |
-| Logan (2017) | 7.8 | 21,137 | 740th |
-| It (2017) | 7.2 | 20,935 | 3318th |
-| Deadpool 2 (2018) | 7.5 | 19,982 | 1704th |
-| Get Out (2017) | 7.6 | 19,720 | 1325th |
-| Split (2017) | 7.3 | 18,871 | 2693rd |
-| Spider-Man: Into the Spider-Verse (2018) | 8.4 | 18,328 | 73rd |
-| Dunkirk (2017) | 7.5 | 18,296 | 1704th |
-| Bohemian Rhapsody (2018) | 7.9 | 18,271 | 533rd |
-| Spider-Man: Far From Home (2019) | 7.4 | 17,974 | 2172nd |
-| Venom (2018) | 6.8 | 17,850 | 6308th |
-| Ready Player One (2018) | 7.6 | 17,657 | 1325th |
-| Baby Driver (2017) | 7.4 | 17,481 | 2172nd |
-| Captain Marvel (2019) | 6.8 | 17,410 | 6308th |
-| Star Wars: The Last Jedi (2017) | 6.7 | 16,930 | 7113th |
+| Interstellar (2014) | 8.5 | 42,082 | 56th |
+| Inception (2010) | 8.4 | 40,870 | 89th |
+| The Avengers (2012) | 8.1 | 40,507 | 339th |
+| The Dark Knight (2008) | 8.5 | 37,518 | 56th |
+| Avatar (2009) | 7.6 | 35,115 | 1,820th |
+| Deadpool (2016) | 7.6 | 33,707 | 1,820th |
+| Avengers: Infinity War (2018) | 8.2 | 33,507 | 214th |
+| Fight Club (1999) | 8.4 | 33,475 | 89th |
+| The Shawshank Redemption (1994) | 8.7 | 31,971 | 26th |
+| Pulp Fiction (1994) | 8.5 | 31,438 | 56th |
+| Forrest Gump (1994) | 8.5 | 31,003 | 56th |
+| Guardians of the Galaxy (2014) | 7.9 | 30,737 | 695th |
+| Harry Potter and the Philosopher's Stone (2001) | 7.9 | 30,720 | 695th |
+| Avengers: Endgame (2019) | 8.2 | 29,552 | 214th |
+| The Matrix (1999) | 8.3 | 29,381 | 150th |
+| Iron Man (2008) | 7.7 | 29,327 | 1,360th |
+| Django Unchained (2012) | 8.2 | 29,065 | 214th |
+| The Lord of the Rings: The Fellowship of the Ring (2001) | 8.5 | 28,996 | 56th |
+| Joker (2019) | 8.1 | 28,780 | 339th |
+| Titanic (1997) | 7.9 | 28,164 | 695th |
+| The Lord of the Rings: The Return of the King (2003) | 8.5 | 27,941 | 56th |
+| The Wolf of Wall Street (2013) | 8.0 | 27,043 | 493rd |
+| Shutter Island (2010) | 8.2 | 26,919 | 214th |
+| Avengers: Age of Ultron (2015) | 7.3 | 25,436 | 4,024th |
+| The Dark Knight Rises (2012) | 7.8 | 25,402 | 978th |
 
-Highest rated film tooltip: The Way to the Heart (2024): 9.9 from 143 votes. Rated 1st of 19,974.
+Highest rated film tooltip: The Way to the Heart (2024): 9.9 from 143 votes. Rated 1st of 33,099.
 
 ## View 09: Who earns the box office?
 
@@ -358,14 +358,14 @@ Data: `ml_revenue.json` (type `MlRevenueData`). Financial film set. Chart versio
 | Readout, honest | R² of a budget-only guess | `metrics.baseline_test.r2` | 0.37 |
 | Readout, honest | Typical miss | `metrics.honest_test.median_abs_pct_error` | 76% |
 | Readout, misleading | R² on films it trained on | `metrics.leaky_train.r2` | 0.89 |
-| Readout, misleading | Typical miss | `metrics.leaky_train.median_abs_pct_error` | 34% |
+| Readout, misleading | Typical miss | `metrics.leaky_train.median_abs_pct_error` | 35% |
 | Step 2 annotation (misleading) | Second line: honest R² | `metrics.honest_test.r2` | Graded on its own training films, with vote counts; Unseen films, no vote counts: R² 0.42 |
 | Axis, both axes (shared by both versions) | Log domain from the smallest to the largest positive actual or predicted revenue in either set, ticks at powers of ten | `misleading_points` and `honest_points` (`actual`, `predicted`) | $1.3K to $9B; ticks $10K, $100K, $1M, $10M, $100M, $1B |
-| Tooltip (both versions) | Title, year, genre, actual and predicted revenue | `title`, `year`, `genre`, `actual`, `predicted` | e.g. Sin City: A Dame to Kill For (2014), Crime: Actual $52.2M, predicted $48.5M (honest); Four Rooms (1995), Crime: Actual $8.9M, predicted $31.7M (misleading) |
-| Tooltip (honest only) | What the vote-count model and the budget-only model guessed | `predicted_leaky`, `predicted_baseline` | e.g. With vote counts: $130.6M. Budget only: $133.2M |
+| Tooltip (both versions) | Title, year, genre, actual and predicted revenue | `title`, `year`, `genre`, `actual`, `predicted` | e.g. Sin City: A Dame to Kill For (2014), Crime: Actual $52.2M, predicted $48.5M (honest); Four Rooms (1995), Crime: Actual $8.9M, predicted $22.1M (misleading) |
+| Tooltip (honest only) | What the vote-count model and the budget-only model guessed | `predicted_leaky`, `predicted_baseline` | e.g. With vote counts: $165.1M. Budget only: $133.2M |
 | Table (hidden) | Film, year, genre, actual, predicted for the version shown | `misleading_points` or `honest_points` | 3,900 rows (misleading) or 3,717 rows (honest) |
 
-In the file but not shown on the site: `metrics.leaky_test` (R² 0.45), `honest_train` (R² 0.78), the `mae_log` values, and the leaky and baseline R² of the training sets.
+In the file but not shown on the site: `metrics.leaky_test` (R² 0.58), `honest_train` (R² 0.78), the `mae_log` values, and the leaky and baseline R² of the training sets.
 
 ## View 11: What does the model rely on?
 
@@ -377,7 +377,7 @@ Data: `ml_drivers.json` (type `MlDriversData`). One version only; step 2 and the
 | Caption | Score of the year fact | `importance_honest` where `family` is year, `mean` | Year scores 0.00 |
 | Bar labels | Mean score drop of each fact in the honest model, 2 decimals | `importance_honest.mean` | Budget 0.66, Studios 0.05, Runtime 0.05, Genre 0.02, Release year 0.00, Release month -0.00 |
 | Bar whisker | One standard deviation either side of the mean | `importance_honest.std` | Budget 0.020 (tooltip) |
-| Outlines (annotated) | Same measure for the vote-count model | `importance_leaky.mean` | Vote counts 0.435, Budget 0.276, Runtime 0.053, Genre 0.026, Studios 0.017, Release month 0.005, Release year 0.000 |
+| Outlines (annotated) | Same measure for the vote-count model | `importance_leaky.mean` | Vote counts 0.470, Budget 0.257, Runtime 0.051, Genre 0.033, Studios 0.019, Release month 0.004, Release year 0.000 |
 | Axis, bars, x | Drop in R² when shuffled, from 0 to the longest bar plus its whisker | max of `importance_honest.mean + std` and `importance_leaky.mean` | 0.0 to 0.7 (ticks 0.0, 0.2, 0.4, 0.6; axis ends at 0.6759) |
 | Axis, panels, y (shared) | Average predicted revenue, from zero, niced | max of the four `partial_dependence.*.y` | $0 to $400M; ticks $0, $100M, $200M, $300M, $400M (drawn on the first panel only) |
 | Axis, budget panel, x | Log axis, powers of ten inside the range | `partial_dependence.budget.x` | $1M, $10M, $100M (range $664.8K to $231.9M) |
@@ -385,7 +385,7 @@ Data: `ml_drivers.json` (type `MlDriversData`). One version only; step 2 and the
 | Axis, runtime panel, x | Minutes | `partial_dependence.runtime.x` | 80 to 170 (ticks 80, 100, 120, 140, 160) |
 | Axis, genre panel, x | Genres, first three letters (every other one on a phone) | `partial_dependence.genre.x` | Dra, Com, Thr, Act, Rom, Adv, Cri, Sci, Oth |
 | Panel points | Points per curve | `partial_dependence.*.x` | budget 30, month 12, runtime 25, genre 9 (the year curve, 25 points, is not drawn) |
-| Tooltip, bar | Fact, score drop, standard deviation, and in annotated steps the vote-count model's drop | `importance_honest.mean`, `std`; `importance_leaky.mean` | e.g. Budget: score drops by 0.656 (give or take 0.020); Vote-count model: 0.276 |
+| Tooltip, bar | Fact, score drop, standard deviation, and in annotated steps the vote-count model's drop | `importance_honest.mean`, `std`; `importance_leaky.mean` | e.g. Budget: score drops by 0.656 (give or take 0.020); Vote-count model: 0.257 |
 | Tooltip, panel point | Panel, x value, predicted revenue | `partial_dependence.*` | e.g. Budget (log scale) $664.8K: model predicts $8.7M on average |
 | Table (hidden), facts | Fact, score drop honest, score drop vote-count model (3 decimals) | `importance_honest`, `importance_leaky` | 7 rows (below) |
 | Table (hidden), curves | Fact, value, average predicted revenue | `partial_dependence` (budget, month, runtime, genre) | 76 rows (30 + 12 + 25 + 9) |
@@ -394,13 +394,13 @@ Facts table (honest, vote-count model; a fact one model lacks shows 0.000; hones
 
 | Fact | Honest | Vote-count model |
 |---|---|---|
-| Budget | 0.656 | 0.276 |
-| Studios | 0.051 | 0.017 |
-| Runtime | 0.046 | 0.053 |
-| Genre | 0.015 | 0.026 |
+| Budget | 0.656 | 0.257 |
+| Studios | 0.051 | 0.019 |
+| Runtime | 0.046 | 0.051 |
+| Genre | 0.015 | 0.033 |
 | Release year | 0.000 | 0.000 |
-| Release month | -0.002 | 0.005 |
-| Vote counts | 0.000 | 0.435 |
+| Release month | -0.002 | 0.004 |
+| Vote counts | 0.000 | 0.470 |
 
 Panel curves (`partial_dependence`, values shown by the tooltip and table):
 
@@ -549,7 +549,7 @@ Data: `meta.json` (type `Meta`). Every figure below is read from it.
 |---|---|---|---|
 | Data paragraph | Latest release date in the data | `latest_release_date` | 2026-11-27 |
 | Data paragraph | Year the second source takes over, its name, first and last year, fetch date | `sources.switch_year`, `dataset_recent.name`, `year_first`, `year_last`, `fetched_at` (first 10 characters) | Two sources, both from TMDB. Films before 2017: The Movies Dataset by Rounak Banik (CC0: Public Domain), file movies_metadata.csv. Films from 2017 to 2026: the TMDB API, fetched 2026-11-29. |
-| Sources paragraph | Rule for which source supplies a film, minimum votes asked of the API | `sources.rule` | Films released before 2017 come from the Kaggle snapshot; films from 2017 on come from the TMDB API, which was asked only for films with at least 20 votes. Both are TMDB data, read at different times, so vote counts and the mix of films can shift at the seam. |
+| Sources paragraph | Rule for which source supplies a film, minimum votes asked of the API | `sources.rule` | Films released before 2017 come from the Kaggle snapshot; films from 2017 on come from the TMDB API, which was asked only for films with at least 20 votes. Both are TMDB data. The Kaggle films' vote counts and ratings were read again from the TMDB API, so both sources count votes as of the same weeks; the mix of films can still shift at the seam. |
 | Sources paragraph | Films per source in the catalogue and financial sets | `sources.films.catalogue.kaggle`, `catalogue.tmdb_api`, `financial.kaggle`, `financial.tmdb_api` | The catalogue holds 40,993 films from the snapshot and 18,922 from the API; the financial set 5,211 and 2,406. |
 | Film sets paragraph | Catalogue film count | `film_sets.catalogue.films` | 59,915 |
 | Film sets paragraph | Financial film count | `film_sets.financial.films` | 7,617 |
@@ -559,19 +559,19 @@ Data: `meta.json` (type `Meta`). Every figure below is read from it.
 | Rules: money | Threshold below which budgets and revenues are dropped | `thresholds.suspect_money_threshold` | $1K |
 | Rules: inflation | CPI series, base year | `cpi.series`, `cpi.base_year` | CUUR0000SA0, 2024 |
 | Rules: ratings | Minimum votes for a rating to count | `thresholds.min_vote_count` | 50 |
-| Rules: ratings | Share of catalogue films that meet it | `vote_count_survivors.catalogue["50"]` / `film_sets.catalogue.films` | 33.3% (19,974 of 59,915) |
+| Rules: ratings | Share of catalogue films that meet it | `vote_count_survivors.catalogue["50"]` / `film_sets.catalogue.films` | 55.2% (33,099 of 59,915) |
 | Rules: genre counting | Number of top genres (in the meta text) | `rules.genre_counting`; matches `thresholds.genre_top_n` | 8 |
 | Rules: inflation text | Base year reason (text names a month and year) | `cpi.base_year_reason` | Latest year whose annual average covers all 12 months; October 2025 was not collected due to the 2025 lapse in appropriations. |
 | Rules: inflation text | How years after the base year are handled (text names the base year) | `cpi.recent_years_rule` | Years after 2024 have no complete annual average, so each uses the mean of the monthly values BLS has published. |
-| Extension rules: film sets | Films in views 07 and 08, and their vote floor | `extension.steps[-1].rows_after`, `extension.thresholds.extension_films_min_vote_count` | 19,974 films, at least 50 votes. The text compares this with view 02's floor (`thresholds.min_vote_count`, also 50) and says "the same floor as view 02's". |
+| Extension rules: film sets | Films in views 07 and 08, and their vote floor | `extension.steps[-1].rows_after`, `extension.thresholds.extension_films_min_vote_count` | 33,099 films, at least 50 votes. The text compares this with view 02's floor (`thresholds.min_vote_count`, also 50) and says "the same floor as view 02's". |
 | Model rules: split | Training films and last year, test films and years | `ml.split.train_count`, `train_last_year`, `test_count`, `test_first_year`, `test_last_year` | 3,900 (up to 2010); 3,717 (2011 to 2026) |
 | Model rules: revenue model | Model type, target, iterations, learning rate, seed; baseline | `ml.models.regressor.type`, `ml.target`, `max_iter`, `learning_rate`, `ml.seed`; `ml.models.baseline` | HistGradientBoostingRegressor predicting ln(revenue_adj), 300 iterations, learning rate 0.05, seed 0; LinearRegression on log_budget only |
 | Model rules: hit or flop | Classifier, hit probability threshold, calibration bins | `ml.models.classifier.type`, `ml.hit.probability_threshold`, `ml.hit.calibration_bins` | HistGradientBoostingClassifier, 50%, 10 bins |
 | Model rules: try a film | Quantiles of the range | `ml.models.quantiles.quantiles` | 10% and 90% |
 | Caveats | Latest release date | `latest_release_date` | 2026-11-27 |
-| Caveats (new) | Seam between the two sources: switch year, API vote floor, fetch date | `sources.switch_year`, `dataset_recent.min_vote_count`, `dataset_recent.fetched_at` (first 10 characters) | The two sources were read years apart and filtered differently: films before 2017 include those with any number of votes, films from 2017 on only those with at least 20. Film counts and genre shares can step at 2017 for that reason alone. Vote counts do not compare across the seam either: films before 2017 carry the votes counted when the snapshot was taken, films after it the votes counted on 2026-11-29, so recent films lead any list ranked by votes (view 08). |
+| Caveats (new) | Seam between the two sources: switch year, API vote floor, fetch date | `sources.switch_year`, `dataset_recent.min_vote_count`, `sources.votes_refresh.fetched_first` and `fetched_last` (equal, so the text reads "on" the date), `refreshed`, `kaggle_films`, `not_on_tmdb` | The two sources were read years apart and filtered differently: films before 2017 include those with any number of votes, films from 2017 on only those with at least 20. Film counts and genre shares can step at 2017 for that reason alone. Vote counts and ratings do compare: the older films' votes were read again from the TMDB API on 2026-11-30, for 44,345 of 44,862 films. The 517 that TMDB no longer lists keep the votes counted when the snapshot was taken. |
 | Caveats (new) | Catalogue completeness | none (fixed text) | TMDB may list recent films more completely than old ones, so part of any growth over time can reflect the catalogue rather than the films. |
-| Credits | Data pipeline last run | `build_timestamp` | 2026-11-29T17:55:27+00:00 |
+| Credits | Data pipeline last run | `build_timestamp` | 2026-11-30T19:33:27+00:00 |
 | Excluded films list | Title, year, reason for each film excluded | `excluded_films` | Alice in Wonderland (1951): TMDB lists revenue as $572,000,000, far beyond what a 1951 release earned; it would rank 2nd in the inflation-adjusted ranking on that value alone. |
 
 Rows kept after each cleaning step (table in the section, from `steps`):

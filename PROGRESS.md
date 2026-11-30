@@ -4,6 +4,55 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 13 (2026-11-30): votes refreshed for the pre-2017 films, nav relabel
+
+**Status:** The user asked to refresh the vote counts of the pre-2017 films and to fix the
+right-margin nav order. Both done locally; validation, type check and tests (79) pass;
+all figures re-exported. Not yet committed.
+
+### Completed
+
+- `data/fetch_votes.py` (new): reads today's `vote_count` and `vote_average` from
+  `/movie/{id}` for every Kaggle film id (45,433 ids, about 45 minutes) into
+  `data/raw/tmdb_votes.csv`, resumable through `data/raw/tmdb/votes.jsonl`.
+  `fetch_tmdb.py`'s `get` takes `missing_ok`, so a 404 (film removed from TMDB) is recorded
+  as `found` false instead of failing.
+- `data/build.py`: `refresh_kaggle_votes` replaces both fields for every Kaggle film TMDB
+  still lists, before any filter. 44,345 of 44,862 Kaggle rows refreshed on 2026-11-30;
+  517 no longer on TMDB keep their 2017 values. `meta.sources.votes_refresh` records the
+  counts and the rule; `validate.py` checks no Kaggle film was left unfetched.
+- Effects: the 50-vote set (views 02, 07, 08) grows from 19,974 to 33,099 films. View 02
+  mean 6.38, median 6.44, 77.6% in the 5.5 to 7.5 band (was 77.7%). View 07 Pearson r
+  0.17 (was 0.19); view 08 Spearman 0.24 (was 0.17). View 08's 25 most voted now run
+  1994 to 2019 (Interstellar, Inception, The Dark Knight first) instead of all 2017 on.
+  ML: the honest model and baseline are unchanged; the leaky model (with votes) now scores
+  R² 0.58 on unseen films (was 0.45) because votes now compare across the split. The site
+  shows only its training score (0.89), so no copy changes.
+- `extension_films.json` is now 1.53 MB (534 KB gzipped). Every column is drawn, so its
+  budget (ours, not the brief's) went from 1 MB to 2 MB instead of dropping films.
+- Copy: the Methods seam caveat now says vote counts and ratings compare, with the refresh
+  date and counts from meta. The nav's "End" is now "Verdict" (the conclusion closes views
+  01 to 05, Part F), and the nav sets off the extension and Methods with a gap, so the
+  order reads as three parts.
+- Test: view 07's annotation test now expects one note per thin group, however many.
+- Docs: README (rebuild steps include both fetch scripts), `data/README.md`,
+  `docs/METHODS.md`, `docs/NUMBERS.md`.
+
+### Caveats found
+
+- View 07 step 3 (TEAM REVIEW) says groups with too few films are drawn dashed and hollow
+  with a note. With the refresh no group is under 30 films (the smallest has 40), so
+  nothing is dashed and the annotated step shows no note. The team should reword or drop
+  that step.
+- View 07 and 08 figure PDFs grew to about 8.6 and 9.6 MB (one vector dot per film).
+
+### Next step
+
+1. Team: view 07 step 3 (above), and the items still open from Session 12.
+2. Refetch the TMDB data and the votes within 6 months of 2026-11-29 (TMDB caching limit).
+
+---
+
 ## Session 12 (2026-11-29): TMDB API films merged into the build (local only)
 
 **Status:** The user asked to merge the TMDB data into the build. Done: data, site and

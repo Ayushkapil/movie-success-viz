@@ -26,6 +26,7 @@ pip install -r data/requirements.txt
 | `data/raw/movies_metadata.csv` | The Movies Dataset by Rounak Banik, Kaggle (CC0) | Download by hand |
 | `data/raw/tmdb_2017_2026.csv` | TMDB API, films first released 2017 to 2026 | Written by `fetch_tmdb.py` (below) |
 | `data/raw/tmdb/fetch_log.json` | When and how the TMDB file was fetched | Written by `fetch_tmdb.py` |
+| `data/raw/tmdb_votes.csv` | TMDB API, today's `vote_count` and `vote_average` for every Kaggle film id | Written by `fetch_votes.py` (below) |
 | `data/raw/cpi_u.csv` | US BLS CPI-U annual averages, series `CUUR0000SA0` | Written by `build.py` on the first run |
 | `data/raw/cpi_u_recent.csv` | US BLS CPI-U monthly values for years after 2024, averaged | Written by `build.py` on the first run |
 
@@ -77,8 +78,27 @@ API: duplicate ids keep the API copy (else the most-voted copy), then Kaggle fil
 `meta.json` under `sources`, and the TMDB citation and required notice under
 `dataset_recent`. The seam shows: Kaggle years include films with any vote count, API years
 only films with 20 or more, so film counts per year step up at 2017 and the genre mix shifts
-a little (Documentary most). Vote counts are also not comparable across the seam: Kaggle
-votes were counted in 2017, API votes when fetched.
+a little (Documentary most).
+
+### Vote counts for the Kaggle films
+
+Kaggle votes were counted in 2017 and API votes when fetched, so without a fix recent films
+lead any ranking by votes only because they were counted later. `fetch_votes.py` reads
+today's `vote_count` and `vote_average` for every Kaggle film id from `/movie/{id}` into
+`data/raw/tmdb_votes.csv` (`id, vote_count, vote_average, found, fetched_at`):
+
+```bash
+python data/fetch_votes.py --limit 200   # quick sample
+python data/fetch_votes.py               # full run: about 45,000 ids, about 45 minutes
+```
+
+Progress is appended to `data/raw/tmdb/votes.jsonl`, so a stopped run resumes; rows older
+than 30 days (`--max-age-days`) are fetched again. `build.py` stops if the CSV is missing.
+It replaces both fields for every Kaggle film TMDB still lists, right after the late Kaggle
+films are dropped and before any filter, so the vote floors of views 02, 07 and 08 apply to
+today's counts. Films TMDB no longer lists (`found` false) keep their 2017 values. The
+counts go to `meta.json` under `sources.votes_refresh`, and `validate.py` checks that no
+Kaggle film was left unfetched. Same terms as above: refresh within 6 months.
 
 ## Two film sets
 
@@ -96,7 +116,8 @@ In order, each logged into `meta.json` with rows before, rows after, and rows dr
 
 1. Drop rows whose `id` is not numeric (shifted-column rows).
 2. Deduplicate on `id`, keeping the TMDB API copy, else the copy with the most votes.
-3. Drop Kaggle films released 2017 or later (the API has them).
+3. Drop Kaggle films released 2017 or later (the API has them). Then the remaining Kaggle
+   films get today's votes from `tmdb_votes.csv` (no rows dropped, so not a logged step).
 4. Catalogue: drop missing or invalid `release_date`, years outside 1915 to 2026,
    runtime missing or at most 0, no genre, no title. Each is a separate step.
 5. Financial: drop budget or revenue of 0 or missing (unreported, not real zeros), then
@@ -179,7 +200,7 @@ existing five view files are unchanged.
 | File | Contents | Budget |
 |---|---|---|
 | `view06_month.json` | Per release month: count, revenue sums, median, share profitable, revenue relative to the budget-only fit (median, p25, p75); fit slope, intercept, r2; `overall_relative_median`, the same ratio for all films together (above 1 because flops pull the fit line down), drawn as the reference line | < 20 KB |
-| `extension_films.json` | Catalogue films with at least 50 votes as columns, runtime bins, Pearson and Spearman r, 25 most-voted films (serves views 07 and 08) | < 1 MB |
+| `extension_films.json` | Catalogue films with at least 50 votes as columns, runtime bins, Pearson and Spearman r, 25 most-voted films (serves views 07 and 08) | < 2 MB |
 | `view09_studios.json` | Top 12 studios by adjusted revenue split equally among a film's companies, top 5 and top 10 share by decade | < 20 KB |
 | `ml_revenue.json` | Metrics, in-sample (leaky) points on the training films, honest points on the test films | < 600 KB |
 | `ml_drivers.json` | Grouped permutation importance (honest and leaky) and partial dependence | < 50 KB |

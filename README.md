@@ -46,7 +46,15 @@ The site's JSON files are committed, so you can skip this step to run the site a
 1. Download `movies_metadata.csv` from
    [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
    (free Kaggle account) and put it in `data/raw/`.
-2. From the repo root, with the virtual environment active:
+2. Get a TMDB API Read Access Token, set it in the `TMDB_API_KEY` environment variable,
+   and from the repo root, with the virtual environment active, fetch the films from 2017
+   on and today's votes for the older films (about 20 and 45 minutes):
+
+   ```bash
+   python data/fetch_tmdb.py && python data/fetch_votes.py
+   ```
+
+3. Build and check:
 
    ```bash
    python data/build.py && python data/validate.py
@@ -123,7 +131,9 @@ user.email` against the emails on your GitHub account.
   by Rounak Banik on Kaggle, released under CC0 (public domain), a 2017 snapshot of TMDB
   metadata.
 - Film data, films from 2017 on: the [TMDB API](https://www.themoviedb.org/), fetched by
-  `data/fetch_tmdb.py` (films with at least 20 votes). This product uses the TMDB API but is
+  `data/fetch_tmdb.py` (films with at least 20 votes). Vote counts and ratings of the
+  older films are read again from the same API by `data/fetch_votes.py`, so both eras
+  count votes within days of each other. This product uses the TMDB API but is
   not endorsed or certified by TMDB. TMDB's terms forbid redistributing the raw data, so it
   stays in the git-ignored `data/raw/`; only the derived JSON is committed.
 - Both sources are TMDB data, so budgets and revenues are self-reported.

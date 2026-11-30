@@ -13,7 +13,7 @@ rebuilt, `meta.json` is the source of truth, and the on-page methods section rea
 
 | Item | Value | Where it comes from |
 |---|---|---|
-| Film data, released before 2017 | The Movies Dataset by Rounak Banik, Kaggle, file `movies_metadata.csv` (a 2017 snapshot of TMDB) | `meta.dataset` |
+| Film data, released before 2017 | The Movies Dataset by Rounak Banik, Kaggle, file `movies_metadata.csv` (a 2017 snapshot of TMDB). Its `vote_count` and `vote_average` are replaced by values read from the TMDB API on 2026-11-30 (44,345 of 44,862 films; the 517 that TMDB no longer lists keep their 2017 values) | `meta.dataset`, `meta.sources.votes_refresh` |
 | URL | https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset | `meta.dataset.source` |
 | License | CC0: Public Domain | `meta.dataset.license` |
 | Film data, released 2017 to 2026 | TMDB API (TMDB, The Movie Database), fetched by `data/fetch_tmdb.py` into `data/raw/tmdb_2017_2026.csv`. The fetch asked only for films with at least 20 votes (`meta.dataset_recent.min_vote_count`). Fetched at 2026-11-29T17:10:28+00:00 | `meta.dataset_recent` |
@@ -30,8 +30,10 @@ CPI for the years after 2024 is cached in `data/raw/cpi_u_recent.csv` (columns `
 
 Two sources feed the build (`meta.sources`). Films released before 2017 (`SOURCE_SWITCH_YEAR`
 in `data/build.py`) come from the Kaggle file. Films released from 2017 on come from the TMDB
-API. Both are TMDB data read at different times, so vote counts and the mix of films can shift at
-the seam (section 8). Terms of the TMDB API that the project follows: cached data is kept at most
+API. Both are TMDB data. The vote count and rating of every Kaggle film were read again from the
+TMDB API (`data/fetch_votes.py` into `data/raw/tmdb_votes.csv`, applied in `data/build.py` by
+`refresh_kaggle_votes`), so vote counts and ratings compare across 2017. The mix of films can
+still shift at the seam (section 8). Terms of the TMDB API that the project follows: cached data is kept at most
 6 months, the raw API data is not redistributed (`data/raw` is not committed), and the notice
 above is shown on the site (the Methods "Other sources" list) and in the figure footers.
 
@@ -118,10 +120,10 @@ on an index outside the list. Without the coding view 01 was about 562 KB, over 
 | File | Contents | Bytes (`meta.outputs`) | Budget in `validate.py` |
 |---|---|---|---|
 | `view01_scatter.json` | 7,617 films (columns `id, title, year, budget, revenue, budget_adj, revenue_adj, genre`, with `genre` as indexes into `codes`), `codes`, `stats`, `downsampled: false`, `cpi_base_year` | 507,647 | 500 KB |
-| `view02_ratings.json` | `bin_edges`, `counts`, `stats`, `min_vote_count`, `bin_width`, `count` | 361 | 20 KB |
+| `view02_ratings.json` | `bin_edges`, `counts`, `stats`, `min_vote_count`, `bin_width`, `count` | 364 | 20 KB |
 | `view03_genres.json` | `genres`, `year_first`, `year_last`, `films_per_year`, long `rows` (`year, genre, count, share_of_year`) | 58,234 | 200 KB |
 | `view04_ranking.json` | `top_n`, `cpi_base_year`, `films` (row objects; the union of the nominal and adjusted top 25) | 5,050 | 20 KB |
-| `view05_films.json` | `count`, 7,617 films (columns `id, title, year, genre, budget, revenue, revenue_adj, profit, roi, vote_average, vote_count`) | 669,342 | 1 MB |
+| `view05_films.json` | `count`, 7,617 films (columns `id, title, year, genre, budget, revenue, revenue_adj, profit, roi, vote_average, vote_count`) | 672,714 | 1 MB |
 | `meta.json` | Steps, film sets, thresholds, rules, CPI source, citation, exclusions, output sizes | not listed | 20 KB |
 
 View 01 is tight: 507,647 bytes is about 495.7 KB of its 500 KB (512,000 byte) budget, so a
@@ -172,9 +174,9 @@ Values are `meta.thresholds` unless noted. They are constants at the top of `dat
 | `SOURCE_SWITCH_YEAR` | 2017 | Source split | Kaggle films dated 2017 or later are dropped, API films fill those years (`meta.sources.switch_year`). The API was asked only for films with at least 20 votes (`meta.dataset_recent.min_vote_count`) |
 | Runtime | above 0 | Catalogue | Missing or 0 runtime dropped |
 | `min_vote_count` | 50 | View 02 only (rating histogram) | Ratings from a handful of votes are noise |
-| `vote_count_survivors` | Catalogue: 34,225 at 20 votes, 19,974 at 50, 13,095 at 100. Financial: 7,172, 6,473, 5,689 | Reported in meta for the choice of threshold | Candidates are `VOTE_COUNT_CANDIDATES = [20, 50, 100]` |
+| `vote_count_survivors` | Catalogue: 50,536 at 20 votes, 33,099 at 50, 22,589 at 100. Financial: 7,553, 7,183, 6,731 | Reported in meta for the choice of threshold | Candidates are `VOTE_COUNT_CANDIDATES = [20, 50, 100]` |
 | `rating_bin_width` | 0.5 | View 02 | 20 bins from 0 to 10 |
-| `rating_band` | 5.5 to 7.5 | View 02, honest mode shading and share | `stats.films_in_band` 15,517 of 19,974 (`stats.share_in_band` 0.7769) |
+| `rating_band` | 5.5 to 7.5 | View 02, honest mode shading and share | `stats.films_in_band` 25,671 of 33,099 (`stats.share_in_band` 0.7756) |
 | `genre_top_n` | 8 | View 03 | Top 8 genres by tag count in the view's year range, plus `Other` |
 | `genre_min_films_per_year` | 100 | View 03 | Shares from a few dozen films swing from year to year (comment on the constant) |
 | `ranking_top_n` | 25 | View 04 | The file holds the union of the nominal and adjusted top 25 (37 films, `view04_ranking.json`) |
@@ -202,7 +204,7 @@ Notes on how some thresholds work:
   Documentary, then Other (`view03_genres.json`, `genres`).
 - **View 02 bins.** Bins are half open, `[a, b)`, except the last, which is `[9.5, 10]`
   (comment in `build_view02`). The histogram uses the catalogue films with at least 50 votes:
-  19,974 films, mean 6.41, median 6.42, 5th percentile 4.97, 95th percentile 7.75
+  33,099 films, mean 6.38, median 6.44, 5th percentile 4.85, 95th percentile 7.69
   (`view02_ratings.json`, `stats`).
 - **View 04 ranks.** Rank is computed over the whole financial set, by revenue and by adjusted
   revenue. Ties are broken by id (`rank(method="first")` after sorting by id), so builds repeat.
@@ -309,17 +311,17 @@ Interactions:
 
 ### 5.2 View 02: How inflated are ratings?
 
-- **Data file:** `view02_ratings.json` (catalogue films with at least 50 votes, 19,974 films, 20
+- **Data file:** `view02_ratings.json` (catalogue films with at least 50 votes, 33,099 films, 20
   bins of width 0.5).
 - **Marks:** one bar per bin, 20 in both modes. Gray fill. The hovered bar is darker.
 
 | Encoding | Misleading | Honest |
 |---|---|---|
-| X domain | `[round(p5), round(p95)]` of ratings: 5 to 8 (p5 = 4.97, p95 = 7.75) | 0 to 10 |
-| Y baseline | Starts at the shortest bar fully inside the x window, rounded down to a nice tick: 1,400 (shortest visible bar is 1,577 films, tallest is 4,375) | 0 |
-| Y top | The tallest bar of all bins, rounded up to a nice tick: 4,400 | The tallest bar of all bins (4,375) |
+| X domain | `[round(p5), round(p95)]` of ratings: 5 to 8 (p5 = 4.85, p95 = 7.69) | 0 to 10 |
+| Y baseline | Starts at the shortest bar fully inside the x window, rounded down to a nice tick: 2,000 (shortest visible bar is 2,255 films, tallest is 7,565) | 0 |
+| Y top | The tallest bar of all bins, rounded up to a nice tick: 8,000 | The tallest bar of all bins (7,565) |
 | Clipping | Yes (clip path). Bins outside 5 to 8 stay in the DOM | No |
-| Reference marks | None | Mean (6.41, solid line) and median (6.42, dashed line), one label; the 5.5 to 7.5 band shaded with its share of films (77.7%) |
+| Reference marks | None | Mean (6.38, solid line) and median (6.44, dashed line), one label; the 5.5 to 7.5 band shaded with its share of films (77.6%) |
 | Dollars, ordering | Not applicable | Not applicable |
 
 The y domain in misleading mode is `scaleLinear().domain([minVisible, maxCount]).nice()`
@@ -493,12 +495,19 @@ From `meta.rules`, `meta.json` and the code:
   against 1,328 in 2025) and is left out of view 03.
 - **Two sources and the seam at 2017.** Films before 2017 come from the Kaggle snapshot, which
   holds films with any vote count. Films from 2017 on come from the TMDB API, which was asked
-  only for films with at least 20 votes. Both are TMDB data read at different times. The genre
-  mix shifts at 2017 for this reason: Documentary is 7.9% of the genre labels of all Kaggle
-  films from 2010 to 2016, 2.9% of those of films with at least 20 votes, and 4.1% of those of
-  TMDB API films from 2017 to 2019. Film counts per year jump at 2017 (1,471 in 2016, 2,442 in
-  2017). Part of any change across 2017 in views 02 and 03 can come from the source change and
-  not from the films.
+  only for films with at least 20 votes. Both are TMDB data. The film mix still shifts at 2017
+  for this reason: Documentary is 7.9% of the genre labels of all Kaggle films from 2010 to
+  2016, 4.8% of those of films with at least 20 votes (counted on the refreshed votes), and 4.1%
+  of those of TMDB API films from 2017 to 2019. Film counts per year jump at 2017 (1,471 in
+  2016, 2,442 in 2017). Film counts and genre shares can therefore step at 2017 in views 02 and
+  03 because of the source change and not because of the films. Vote counts and ratings do
+  compare across 2017: the votes of the older films were read again from the TMDB API on
+  2026-11-30, for 44,345 of 44,862 Kaggle films (`meta.sources.votes_refresh`: `refreshed`,
+  `kaggle_films`, `fetched_first`, `fetched_last`). The 517 films that TMDB no longer lists
+  (`not_on_tmdb`) keep the votes counted when the snapshot was taken, and none was left unfetched
+  (`not_fetched` 0). Before this refresh the Kaggle films carried votes counted in 2017, so
+  recent films led any list ranked by votes; now the 25 most voted films in view 08 come from
+  many years (Interstellar, Inception, The Avengers, The Dark Knight, Avatar).
 - **Recent revenue.** Revenue is what TMDB lists on the day the data was fetched. Films released
   in the last months of the data may still be in cinemas, so their revenue can still grow
   (`meta.rules.recent_revenue`).
@@ -519,7 +528,7 @@ From `meta.rules`, `meta.json` and the code:
   the tallest stack year is 4,819 tags (`maxStackTotal`).
 - **Primary genre.** View 01 colors by the first genre TMDB lists. This is an order TMDB gives,
   not a judgement about the film's main genre.
-- **Rating filter.** View 02 keeps 19,974 of 59,915 catalogue films (33.3%) because of the
+- **Rating filter.** View 02 keeps 33,099 of 59,915 catalogue films (55.2%) because of the
   50-vote minimum.
 - **Excluded film.** Alice in Wonderland (1951) is removed from views 01, 04 and 05 only.
   Other films with wrong money values may remain, because the filters catch only zero values,
@@ -565,8 +574,8 @@ checks, listed here. Extension figures are in `meta.extension` and `meta.ml`, th
 | View | Film set | Extra filter |
 |---|---|---|
 | 06 Release month | Financial set, 7,617 films | None (`view06_month.json`, `count`) |
-| 07 Runtime and rating | Catalogue films with at least 50 votes, 19,974 films | `extension_films_min_vote_count` 50, the same threshold as view 02 (`meta.extension.steps`: 59,915 to 19,974, dropped 39,941) |
-| 08 Votes and rating | Same 19,974 films as view 07 (`extension_films.json`) | None |
+| 07 Runtime and rating | Catalogue films with at least 50 votes, 33,099 films | `extension_films_min_vote_count` 50, the same threshold as view 02 (`meta.extension.steps`: 59,915 to 33,099, dropped 26,816) |
+| 08 Votes and rating | Same 33,099 films as view 07 (`extension_films.json`) | None |
 | 09 Studios | Financial set, 7,617 films | None |
 | 10 to 13 | Financial set, split by release year (section 10.3) | Train 3,900 films, test 3,717 (`meta.ml.split`) |
 
@@ -579,7 +588,7 @@ in `meta.extension.steps` and `meta.ml.steps`, separate from `meta.steps`.
 | Output | Contents |
 |---|---|
 | `view06_month.json` | `slope` 0.9872, `intercept` 0.5378, `r2` 0.4234: least squares of `ln(revenue_adj)` on `ln(budget_adj)` over all 7,617 films (`np.polyfit`, r2 as 1 minus residual over total sum of squares). `overall_relative_median` 1.345. `months`: 12 rows with `count`, `revenue_sum` (nominal), `revenue_adj_sum`, `median_revenue_adj`, `share_profitable` (revenue above budget), and `relative_median`, `relative_p25`, `relative_p75` |
-| `extension_films.json` | `pearson_runtime_rating` 0.1863; `spearman_logvotes_rating` 0.1673 (Pearson on ranks of `log10(vote_count)` and `vote_average`); `runtime_bins`; `top_voted`; `films` (columns `id, title, year, genre, runtime, vote_average, vote_count`, with `genre` as indexes into `codes`); `codes` |
+| `extension_films.json` | `pearson_runtime_rating` 0.1744; `spearman_logvotes_rating` 0.2367 (Pearson on ranks of `log10(vote_count)` and `vote_average`); `runtime_bins`; `top_voted`; `films` (columns `id, title, year, genre, runtime, vote_average, vote_count`, with `genre` as indexes into `codes`); `codes` |
 | `view09_studios.json` | `studios` (top 12), `concentration` by decade, `unknown_films` 156, `unknown_share_of_total_adj` 0.0014, `total_revenue_adj` 1,150,687,372,021 |
 
 How they are computed:
@@ -592,10 +601,10 @@ How they are computed:
   `RUNTIME_BIN_END`, `RUNTIME_BIN_WIDTH`), 15 bins. The first (60 to 70) holds every film under 70
   minutes, the last (200 to 210) every film of 200 minutes or more (`open_low`, `open_high`).
   Each bin has `n`, `mean`, `median`, `p25`, `p75` of `vote_average`. A bin with fewer than 30 films
-  is flagged `thin` (`RUNTIME_MIN_BIN_N`): one bin, 190 to 200 minutes, 27 films.
+  is flagged `thin` (`RUNTIME_MIN_BIN_N`). With the current data no bin is thin: the smallest, 190 to 200 minutes, holds 40 films.
 - **Top voted (view 08).** The 25 films with the most votes (`TOP_VOTED_N`, ties by id), each with
-  `rating_rank`: rank by `vote_average` among the 19,974 films, 1 = highest, ties share the lowest
-  rank. Examples: Parasite 51, Avengers: Infinity War 160, Venom 6,308.
+  `rating_rank`: rank by `vote_average` among the 33,099 films, 1 = highest, ties share the lowest
+  rank. Examples: Interstellar 56, Avengers: Infinity War 214, Avatar 1,820.
 - **Studio split (view 09).** Each film's nominal and adjusted revenue is divided equally among
   its listed production companies. A company repeated within one film counts once. A film with
   no company is credited to `Unknown` (`credit_table`). `Unknown` is left out of the top 12 and
@@ -642,8 +651,8 @@ Metrics (`regression_metrics`, `ml_revenue.json` `metrics`), all on log revenue:
 
 | Model, films | R2 (`r2_score`) | `mae_log` | `median_abs_pct_error` |
 |---|---|---|---|
-| Leaky, train | 0.8916 | 0.4878 | 0.3384 |
-| Leaky, test | 0.448 | 1.3249 | 0.8584 |
+| Leaky, train | 0.8886 | 0.4954 | 0.347 |
+| Leaky, test | 0.5801 | 1.1532 | 0.6751 |
 | Honest, train | 0.7792 | 0.7201 | 0.4964 |
 | Honest, test | 0.4228 | 1.3682 | 0.7577 |
 | Baseline (budget only), test | 0.3688 | 1.4068 | 0.7454 |
@@ -657,7 +666,7 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
   repeats (`IMPORTANCE_REPEATS`), `RandomState(0)`. Families: budget, year, month, runtime, genre
   (`primary_*` and `has_*`), studios (`n_companies`, `major_studio`), and, for the leaky model,
   votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6559, studios 0.0505, runtime
-  0.0461, genre 0.0153, year 0, month -0.0015. Leaky model: votes 0.4345, budget 0.2761
+  0.0461, genre 0.0153, year 0, month -0.0015. Leaky model: votes 0.4698, budget 0.2573
   (`ml_drivers.json`).
 - **Partial dependence.** Computed by hand for the honest model (`partial_dependence`): one
   setting is applied to every training film, the log predictions are averaged and
@@ -695,12 +704,14 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
 | File | Contents | Bytes (`meta.extension.outputs`, `meta.ml.outputs`) | Budget in `validate.py` |
 |---|---|---|---|
 | `view06_month.json` | View 06 (above) | 2,529 | 20 KB |
-| `extension_films.json` | Views 07 and 08 (`genre` coded, as in view 01) | 925,047 | 1 MB |
+| `extension_films.json` | Views 07 and 08 (`genre` coded, as in view 01) | 1,532,583 | 2 MB |
 | `view09_studios.json` | View 09 | 2,767 | 20 KB |
-| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (3,717 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 498,585 | 600 KB |
-| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,385 | 50 KB |
+| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (3,717 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 497,542 | 600 KB |
+| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,384 | 50 KB |
 | `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,881 | 100 KB |
 | `ml_predictor.json` | Grid (above) | 271,847 | 300 KB |
+
+`extension_films.json` is now 1,532,583 bytes (33,099 films), so its budget in `validate.py` was raised from 1 MB to 2 MB. The file grew because the vote refresh lifted the number of catalogue films with at least 50 votes from 19,974 to 33,099.
 
 `validate.py` (`check_extension`) adds these checks: no null or non-finite value in the new files;
 each file under its budget; the new files equal the outputs listed in `meta.extension` and
@@ -749,7 +760,7 @@ is a dot at the median with a line from `p25` to `p75`. X is linear, from 20 min
 first bin to 10 above the last (`runtimeDomain`), and the two open-ended bins are drawn across that
 padding and labeled. Y is linear, 0 to 10. A thin bin is drawn hollow and dashed. Annotation:
 rings the thin bin and states its film count. Films outside the drawn axis are not plotted
-(`filmsOutsideRuntime`). Tooltip per bin; data table of bins. Pearson r is 0.1863 and r squared
+(`filmsOutsideRuntime`). Tooltip per bin; data table of bins. Pearson r is 0.1744 and r squared
 (`sharedVariation`) is the square of it.
 
 **View 08: Are the most popular films the best rated?** Data `extension_films.json`, no
@@ -759,7 +770,7 @@ log, from 0.8 times the smallest vote count to 1.2 times the largest, ticks at 1
 of them named (`pickLabels`, labels at least 15 px apart), and the highest-rated film ringed in
 the accent color. The sentence under the chart reads the rank facts from `top_voted`
 (`popularitySummary`). Hover snaps to the nearest film within 20 px (Voronoi) and gives a tooltip.
-The Spearman value is 0.1673.
+The Spearman value is 0.2367.
 
 **View 09: How concentrated is box office among studios?** Data `view09_studios.json`, no
 toggle. Two panels, side by side from 720 px width, stacked below that. Left: one bar per studio
@@ -777,7 +788,7 @@ model is scored, so the marks differ between modes.
 |---|---|---|
 | Model | Leaky features | Honest features |
 | Films drawn | 3,900 training films (`misleading_points`) | 3,717 unseen test films, 2011 to 2026 (`honest_points`) |
-| Readout | R2 0.89 and typical miss 34% (`leaky_train`, 0.8916 and 0.3384) | R2 0.42, budget-only R2 0.37 and typical miss 76% (`honest_test`, `baseline_test`, 0.4228, 0.3688 and 0.7577) |
+| Readout | R2 0.89 and typical miss 35% (`leaky_train`, 0.8886 and 0.347) | R2 0.42, budget-only R2 0.37 and typical miss 76% (`honest_test`, `baseline_test`, 0.4228, 0.3688 and 0.7577) |
 | Tooltip | Actual and predicted | Plus the leaky and budget-only predictions for that film |
 | Annotation | Two lines: graded on training films with vote counts, and the honest R2 | None |
 
@@ -832,13 +843,13 @@ every budget for the chosen film.
 - **Leaky scores.** The "as often published" score uses vote counts and ratings, which exist only
   after release, and is measured on the films the model was fitted on.
 - **Same financial set.** Views 06, 09 and 10 to 13 inherit the financial set's limits (section 8):
-  films that report budget and revenue, lifetime gross, US prices, and the 2017 source seam. The
+  films that report budget and revenue, lifetime gross, US prices, and the 2017 source seam (film counts and genre shares; votes and ratings were refreshed, section 8). The
   test films (2011 to 2026) mix both sources and include recent films whose revenue can still grow.
 - **Studio split.** Equal splitting ignores each company's real share of a film. Company names
   are counted as written. The 2020s decade is partial. `Unknown` holds 156 films and 0.14% of adjusted revenue.
 - **View 06 fit.** The reference is the all-films median, 1.345, not 1.0, because the fit sits
   below the typical film (`meta.extension.rules.month_fit`).
 - **Thin and open runtime bins.** The first and last bins collect everything beyond them, and
-  bins under 30 films are flagged. Runtime and rating are correlated at r 0.1863.
+  bins under 30 films are flagged (none is with the current data). Runtime and rating are correlated at r 0.1744.
 - **Hit definition.** A hit is `roi >= 2` on nominal budget and revenue, a rule chosen in the
   code (`HIT_ROI`). 43.91% of the test films meet it (`base_rate_test`).
