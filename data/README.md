@@ -1,6 +1,6 @@
 # Data pipeline
 
-Offline Python pipeline that turns the raw Kaggle file into small, validated JSON files
+Offline Python pipeline that turns the raw Kaggle and TMDB API files into small, validated JSON files
 in `web/public/data/`. The browser never loads the raw dataset.
 
 ## Requirements
@@ -24,13 +24,19 @@ pip install -r data/requirements.txt
 | File | Source | How it gets there |
 |---|---|---|
 | `data/raw/movies_metadata.csv` | The Movies Dataset by Rounak Banik, Kaggle (CC0) | Download by hand |
+| `data/raw/tmdb_2017_2026.csv` | TMDB API, films first released 2017 to 2026 | Written by `fetch_tmdb.py` (below) |
+| `data/raw/tmdb/fetch_log.json` | When and how the TMDB file was fetched | Written by `fetch_tmdb.py` |
 | `data/raw/cpi_u.csv` | US BLS CPI-U annual averages, series `CUUR0000SA0` | Written by `build.py` on the first run |
+| `data/raw/cpi_u_recent.csv` | US BLS CPI-U monthly values for years after 2024, averaged | Written by `build.py` on the first run |
 
 `build.py` fetches CPI-U from the BLS Public Data API v2 (no key needed, 12 requests of
 10 years each) and caches it as `cpi_u.csv` with columns `year,cpi`. Later runs read the
 cache and work offline. Unregistered API use is limited to about 25 requests per day, so
 avoid deleting the cache repeatedly. If the download fails, the build stops and asks for
 the file to be supplied by hand in the same format. Delete the file to force a re-download.
+Years after the 2024 base year have no complete annual average, so `build.py` also fetches
+their monthly values and caches the mean of each year as `cpi_u_recent.csv` with columns
+`year,cpi,months` (2025 has 11 months: October 2025 was never collected).
 
 ## Run
 
@@ -42,7 +48,7 @@ python data/build.py && python data/validate.py
 films by nominal and adjusted revenue. `validate.py` asserts the checks below and prints the
 step table.
 
-## Newer films from TMDB (not used by the site yet)
+## Films from 2017 on: the TMDB API
 
 `fetch_tmdb.py` downloads films first released 2017 to 2026 from the TMDB API into
 `data/raw/tmdb_2017_2026.csv`, in the same columns and format as `movies_metadata.csv`.
@@ -58,17 +64,30 @@ Every API response is cached in `data/raw/tmdb/` with its fetch time and refetch
 30 days (`--max-age-days`). TMDB's terms allow caching for at most 6 months and forbid
 redistribution, so the data stays in the git-ignored `data/raw/`. `--min-votes` (default
 20) sets the cutoff; vote counts have grown since the Kaggle snapshot, so the same cutoff
-keeps about three times as many films a year. Merging this file into the build is a
-separate decision.
+keeps about three times as many films a year. Refetch before the cache turns 6 months old,
+then rebuild.
+
+### How the two sources merge
+
+`build.py` reads both CSVs, tags each row with `source` (`kaggle` or `tmdb_api`), and
+concatenates them into one "Raw rows" step, so every later step only drops rows. Films
+released before 2017 (`SOURCE_SWITCH_YEAR`) come from Kaggle, films from 2017 on from the
+API: duplicate ids keep the API copy (else the most-voted copy), then Kaggle films dated
+2017 or later are dropped. The rule and the films per set per source are written to
+`meta.json` under `sources`, and the TMDB citation and required notice under
+`dataset_recent`. The seam shows: Kaggle years include films with any vote count, API years
+only films with 20 or more, so film counts per year step up at 2017 and the genre mix shifts
+a little (Documentary most). Vote counts are also not comparable across the seam: Kaggle
+votes were counted in 2017, API votes when fetched.
 
 ## Two film sets
 
 | Set | Rule | Used by |
 |---|---|---|
-| Catalogue | Valid release date, year 1915 to 2017, runtime above 0, at least one genre, a title | View 02 (ratings), View 03 (genres) |
+| Catalogue | Valid release date, year 1915 to 2026, runtime above 0, at least one genre, a title | View 02 (ratings), View 03 (genres) |
 | Financial | Catalogue films with budget and revenue both above $1,000, minus the exclusion list | View 01 (scatter), View 04 (ranking), View 05 (success) |
 
-Views 02 and 03 do not need money data, so restricting them to the ~5,300 films that report
+Views 02 and 03 do not need money data, so restricting them to the ~7,600 films that report
 a budget and revenue would throw away most of the dataset for no reason.
 
 ## Cleaning steps
@@ -76,28 +95,31 @@ a budget and revenue would throw away most of the dataset for no reason.
 In order, each logged into `meta.json` with rows before, rows after, and rows dropped:
 
 1. Drop rows whose `id` is not numeric (shifted-column rows).
-2. Deduplicate on `id`, keeping the copy with the most votes. Duplicates differ only in
-   `popularity` and `vote_count`.
-3. Catalogue: drop missing or invalid `release_date`, years outside 1915 to 2017,
+2. Deduplicate on `id`, keeping the TMDB API copy, else the copy with the most votes.
+3. Drop Kaggle films released 2017 or later (the API has them).
+4. Catalogue: drop missing or invalid `release_date`, years outside 1915 to 2026,
    runtime missing or at most 0, no genre, no title. Each is a separate step.
-4. Financial: drop budget or revenue of 0 or missing (unreported, not real zeros), then
+5. Financial: drop budget or revenue of 0 or missing (unreported, not real zeros), then
    drop budget or revenue at or below $1,000 (suspect entries such as `113` for $113M),
    then drop the films on the documented exclusion list (below).
-5. Derived fields: `profit`, `roi`, and inflation-adjusted `budget_adj`, `revenue_adj`.
+6. Derived fields: `profit`, `roi`, and inflation-adjusted `budget_adj`, `revenue_adj`.
 
 Rules worth knowing:
 
 - **Primary genre** is the first genre TMDB lists for the film.
 - **Inflation:** `adjusted = nominal * (CPI base year / CPI release year)`. Base year 2024,
   the latest full annual average. The 2025 average is missing October 2025, which BLS did
-  not collect during the 2025 lapse in appropriations.
+  not collect during the 2025 lapse in appropriations. 2025 and 2026 use the mean of their
+  published monthly values.
+- **Recent revenue** is what TMDB listed on the fetch day; films still in cinemas can earn
+  more.
 - **Lifetime gross** includes re-releases, so adjusting it by the original release year
   overstates older films. View 04 must show this caveat.
 - **Rating outputs** (View 02) use films with at least 50 votes.
 - **View 03** counts a multi-genre film once in each of its genres, keeps the top 8 genres
-  plus Other, and covers only the run of years ending in 2016 where every year has at
-  least 100 catalogue films. 2017 is excluded as a partial year (checked in the data, not
-  assumed: the build stops if 2017 has at least half as many films as 2016).
+  plus Other, and covers only the run of years ending in 2025 where every year has at
+  least 100 catalogue films. 2026 is excluded as a partial year (checked in the data, not
+  assumed: the build stops unless the latest release date falls in 2026 before December 31).
 
 All thresholds live as constants at the top of `build.py` and are copied into `meta.json`.
 
@@ -124,9 +146,12 @@ genres are not in question. Only add an entry after a team decision, logged in `
 | `view05_films.json` | `count`, `films` as columns | < 1 MB |
 | `meta.json` | steps, film sets, thresholds, rules, CPI source, citation, output sizes | tiny |
 
-Views 01 and 05 use a columnar layout because repeating every key for ~5,300 films would
-push them over budget (row objects measured 774 KB and 1,002 KB). The web loader turns the
-columns back into row objects.
+Views 01 and 05 use a columnar layout because repeating every key for ~7,600 films would
+push them over budget (row objects measured 774 KB and 1,002 KB for ~5,300 films). The web
+loader turns the columns back into row objects. `view01_scatter.json` and
+`extension_films.json` also store `genre` as indexes into a sorted name list,
+`codes.genre`, which the loader maps back; without that, view 01 measured 562 KB. View 01
+now sits at about 496 KB, close to its budget.
 
 ## Validation
 
@@ -142,6 +167,7 @@ columns back into row objects.
   above the minimum, and shares summing to 1 per year;
 - view 04's nominal and adjusted top 25 orderings differ, and every view 04 id is in view 05;
 - no excluded film appears in views 04 or 05, and every exclusion has a reason;
+- coded columns use every index of a sorted, unique `codes` list;
 - every file is within its size budget.
 
 ## Extension views and machine learning

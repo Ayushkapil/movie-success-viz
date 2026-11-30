@@ -4,6 +4,70 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 12 (2026-11-29): TMDB API films merged into the build (local only)
+
+**Status:** The user asked to merge the TMDB data into the build. Done in the working
+tree: data, site and docs now cover films to 2026-11-27. Nothing is committed, pushed or
+deployed, because the instructor has not yet said whether TMDB data may be used (see
+Session 11). Validation, type check and tests (79) pass; all figures re-exported.
+
+### Completed
+
+- `data/build.py`: reads both CSVs with a `source` column (`kaggle`, `tmdb_api`) into
+  one "Raw rows" step (64,571 = 45,466 + 19,105). Duplicate ids keep the API copy, else the
+  most-voted copy (494 dropped); then Kaggle films from 2017 on are dropped (107).
+  `YEAR_MAX` is 2026. Catalogue 59,915 films (40,993 Kaggle, 18,922 API); financial set
+  7,617 (5,211 and 2,406).
+- Partial year: the view 03 check is now date based (latest release in `YEAR_MAX`, not
+  December 31). View 03 runs 1932 to 2025; 2026 is left out (731 films against 1,328).
+- CPI: base year stays 2024. 2025 and 2026 use the mean of the BLS monthly values (11 and
+  10 months), cached in `data/raw/cpi_u_recent.csv`.
+- `meta.json`: `dataset_recent` (TMDB citation, fetch date, the required notice),
+  `sources` (switch year, rule, rows and films per source), `rules.recent_revenue`,
+  `cpi.recent_years` and its rule.
+- Size: view 01 went to 562 KB, over its 500 KB budget. Instead of down-sampling, the genre
+  column of `view01_scatter.json` and `extension_films.json` is now dictionary coded
+  (`codes.genre`); `useData.ts` decodes it and `validate.py` checks the codes. View 01 is
+  now 495.7 KB, close to the budget.
+- `extension.py`: view 09 decades include the 2020s, flagged partial.
+- ML: training set unchanged (3,900 films to 2010); test set now 3,717 films, 2011 to 2026.
+- Copy: Methods names both sources, adds the source rule and counts, the CPI rule for
+  recent years, and caveats for still-growing recent revenue and the 2017 seam (counts,
+  genre mix, vote counts). Other sources lists the TMDB API with its notice; figure footers
+  credit both sources and carry the notice.
+- Docs: README, `data/README.md`, `docs/METHODS.md`, `docs/NUMBERS.md` updated.
+
+### Caveats found
+
+- The seam: Kaggle years include films with any vote count, API years only 20 or more.
+  Films per year jump from 1,471 (2016) to 2,442 (2017); Documentary's share of genre labels
+  drops (7.9% for Kaggle 2010 to 2016, 2.9% of those with 20+ votes, 4.1% for API 2017 to 2019). Disclosed, not corrected.
+- Vote counts do not compare across the seam: Kaggle votes were counted in 2017, API votes
+  in 2026. View 08's 25 most-voted films are now almost all from 2017 on. Disclosed in the
+  Methods caveat only.
+- View 04: Avengers: Endgame now leads in nominal dollars (TMDB's figures), Avatar is
+  second, so the brief's title "Is Avatar really the biggest?" answers itself differently.
+  Gone with the Wind still leads adjusted. Two 2026 films enter the nominal top 25.
+- Team copy now borderline: view 03 "the total climbs steeply" holds only to 2019 (counts
+  fall after); view 09 "both shares fall ... spread across more names" (top 5 share is
+  15.0% in the 2000s, 18.3% in the 2010s); view 07's runtime curve is not strictly rising.
+- `npm run figures` sometimes fails on a cold start with "did not produce an SVG" (view 12
+  once, view 13 once); a rerun of that view passes.
+- TMDB terms also ask for the TMDB logo next to the notice; not added yet.
+- View 11: the honest model's month score is now slightly negative and shows as "-0.00" in
+  the bar labels ("-0.002" in the table). Cosmetic; a format fix would print 0.00.
+
+### Next step
+
+1. Instructor decision on TMDB data. If yes: commit in small steps, push, check the live
+   site. If no: revert the working tree to `e3b19cf`.
+2. Decide on the vote seam: refresh vote counts for pre-2017 films from the API, or keep
+   the disclosure.
+3. Team: view 04 title, and the borderline TEAM REVIEW lines above.
+4. Add the TMDB logo (from TMDB's brand page) beside the notice.
+
+---
+
 ## Session 11 (2026-11-29): TMDB data for 2017 to 2026, fetched but not used
 
 **Status:** The user created a TMDB API key (stored in `TMDB_API_KEY` in their shell,

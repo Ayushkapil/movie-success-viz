@@ -6,23 +6,34 @@ reflection are written by the team in the report.
 
 Numbers below come from `web/public/data/meta.json` (cited as `meta.<field>`), the other
 JSON files in `web/public/data/`, or constants in the code (cited by file and name). They
-reflect the build stamped `meta.build_timestamp` (2026-11-29T07:10:50+00:00). If the data is
+reflect the build stamped `meta.build_timestamp` (2026-11-29T17:55:27+00:00). If the data is
 rebuilt, `meta.json` is the source of truth, and the on-page methods section reads from it.
 
 ## 1. Data source and license
 
 | Item | Value | Where it comes from |
 |---|---|---|
-| Film data | The Movies Dataset by Rounak Banik, Kaggle, file `movies_metadata.csv` | `meta.dataset` |
+| Film data, released before 2017 | The Movies Dataset by Rounak Banik, Kaggle, file `movies_metadata.csv` (a 2017 snapshot of TMDB) | `meta.dataset` |
 | URL | https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset | `meta.dataset.source` |
 | License | CC0: Public Domain | `meta.dataset.license` |
-| Latest release date in the data | 2017-12-27 | `meta.latest_release_date` |
-| Inflation data | US Bureau of Labor Statistics, CPI for All Urban Consumers (CPI-U), U.S. city average, all items, not seasonally adjusted, annual average, series `CUUR0000SA0` | `meta.cpi` |
-| CPI API | https://api.bls.gov/publicAPI/v2/timeseries/data/ (BLS Public Data API v2, annual average is period `M13`) | `meta.cpi.api`, `data/build.py` (`fetch_cpi_from_bls`) |
+| Film data, released 2017 to 2026 | TMDB API (TMDB, The Movie Database), fetched by `data/fetch_tmdb.py` into `data/raw/tmdb_2017_2026.csv`. The fetch asked only for films with at least 20 votes (`meta.dataset_recent.min_vote_count`). Fetched at 2026-11-29T17:10:28+00:00 | `meta.dataset_recent` |
+| TMDB URL, API docs | https://www.themoviedb.org/, https://developer.themoviedb.org/docs | `meta.dataset_recent.source`, `api` |
+| TMDB notice | "This product uses the TMDB API but is not endorsed or certified by TMDB." | `meta.dataset_recent.notice` |
+| Latest release date in the data | 2026-11-27 | `meta.latest_release_date` |
+| Inflation data | US Bureau of Labor Statistics, CPI for All Urban Consumers (CPI-U), U.S. city average, all items, not seasonally adjusted, series `CUUR0000SA0`. Annual average up to 2024; for 2025 and 2026, the mean of the monthly values (section 4) | `meta.cpi` |
+| CPI API | https://api.bls.gov/publicAPI/v2/timeseries/data/ (BLS Public Data API v2, annual average is period `M13`) | `meta.cpi.api`, `data/build.py` (`fetch_cpi_from_bls`, `fetch_recent_cpi_from_bls`) |
 
-The raw files live in `data/raw/` and are not committed. The CPI file `data/raw/cpi_u.csv`
-(columns `year,cpi`) is downloaded on the first run and cached. `meta.cpi.loaded_from` records
-which source a given build used (here, the cached file).
+The raw files live in `data/raw/` and are not committed (the folder is git ignored). The CPI file
+`data/raw/cpi_u.csv` (columns `year,cpi`) is downloaded on the first run and cached. The monthly
+CPI for the years after 2024 is cached in `data/raw/cpi_u_recent.csv` (columns `year,cpi,months`).
+`meta.cpi.loaded_from` records which source a given build used (here, the cached files).
+
+Two sources feed the build (`meta.sources`). Films released before 2017 (`SOURCE_SWITCH_YEAR`
+in `data/build.py`) come from the Kaggle file. Films released from 2017 on come from the TMDB
+API. Both are TMDB data read at different times, so vote counts and the mix of films can shift at
+the seam (section 8). Terms of the TMDB API that the project follows: cached data is kept at most
+6 months, the raw API data is not redistributed (`data/raw` is not committed), and the notice
+above is shown on the site (the Methods "Other sources" list) and in the figure footers.
 
 ## 2. Pipeline
 
@@ -43,26 +54,30 @@ python data/validate.py
 
 ### 2.2 Steps, in order
 
-The build keeps two film sets. Steps 1 and 2 are shared. Steps 3 to 7 build the catalogue.
-Steps 8 to 10 build the financial set from the catalogue. Counts are `meta.steps`.
+The build keeps two film sets. Steps 0 to 3 are shared. Steps 4 to 8 build the catalogue.
+Steps 9 to 11 build the financial set from the catalogue. Counts are `meta.steps`.
 
 | # | Branch | Step | Rows before | Rows after | Dropped |
 |---|---|---|---|---|---|
-| 0 | shared | Raw rows | 45,466 | 45,466 | 0 |
-| 1 | shared | Drop rows with a non-numeric id | 45,466 | 45,463 | 3 |
-| 2 | shared | Drop duplicate ids (keep the most-voted copy) | 45,463 | 45,433 | 30 |
-| 3 | catalogue | Drop missing or invalid release_date | 45,433 | 45,346 | 87 |
-| 4 | catalogue | Drop years outside 1915 to 2017 | 45,346 | 45,113 | 233 |
-| 5 | catalogue | Drop runtime missing or <= 0 | 45,113 | 43,338 | 1,775 |
-| 6 | catalogue | Drop films with no genre | 43,338 | 41,515 | 1,823 |
-| 7 | catalogue | Drop films with no title | 41,515 | 41,515 | 0 |
-| 8 | financial | Drop budget or revenue of 0 or missing | 41,515 | 5,352 | 36,163 |
-| 9 | financial | Drop budget or revenue <= $1,000 (suspect) | 5,352 | 5,286 | 66 |
-| 10 | financial | Drop films on the documented exclusion list | 5,286 | 5,285 | 1 |
+| 0 | shared | Raw rows (Kaggle 45,466 + TMDB API 19,105) | 64,571 | 64,571 | 0 |
+| 1 | shared | Drop rows with a non-numeric id | 64,571 | 64,568 | 3 |
+| 2 | shared | Drop duplicate ids (TMDB API copy, else most-voted) | 64,568 | 64,074 | 494 |
+| 3 | shared | Drop Kaggle films from 2017 on (TMDB API has them) | 64,074 | 63,967 | 107 |
+| 4 | catalogue | Drop missing or invalid release_date | 63,967 | 63,882 | 85 |
+| 5 | catalogue | Drop years outside 1915 to 2026 | 63,882 | 63,655 | 227 |
+| 6 | catalogue | Drop runtime missing or <= 0 | 63,655 | 61,756 | 1,899 |
+| 7 | catalogue | Drop films with no genre | 61,756 | 59,916 | 1,840 |
+| 8 | catalogue | Drop films with no title | 59,916 | 59,915 | 1 |
+| 9 | financial | Drop budget or revenue of 0 or missing | 59,915 | 7,704 | 52,211 |
+| 10 | financial | Drop budget or revenue <= $1,000 (suspect) | 7,704 | 7,618 | 86 |
+| 11 | financial | Drop films on the documented exclusion list | 7,618 | 7,617 | 1 |
 
 Between the steps the code also does the following (`data/build.py`, `load_and_parse`,
 `build_financial`):
 
+- Reads both CSVs and concatenates them into one table with a `source` column (`kaggle` or
+  `tmdb_api`), so every later step only removes rows. The build stops if the two files do not
+  have the same columns.
 - Coerces `budget`, `revenue`, `vote_average`, `vote_count` and `runtime` to numbers
   (unparseable values become missing).
 - Parses `genres` and `production_companies` with `ast.literal_eval`. Anything that fails to
@@ -71,33 +86,46 @@ Between the steps the code also does the following (`data/build.py`, `load_and_p
 - On the financial set, derives `profit = revenue - budget`, `roi = revenue / budget`, and the
   adjusted money columns (section 4). Money is rounded to whole dollars, `roi` to 3 decimals,
   `vote_average` to 1 decimal.
-- Sorts duplicates by `vote_count` (highest first) and keeps the first copy of each `id`.
-  The duplicate copies differ only in `popularity` and `vote_count` (`meta.rules.duplicates`).
+- Dedupes on `id`: a film in both files keeps its TMDB API copy (newer), otherwise the copy with
+  the most votes. Copies inside the Kaggle file differ only in `popularity` and `vote_count`
+  (`meta.rules.duplicates`). Because the API copy wins, some Kaggle films dated 2016 or earlier
+  that TMDB now dates 2017 or later are removed here.
+- Then drops Kaggle films dated 2017 or later (step 3), because the API has those years. Kaggle
+  rows with no usable date stay until the catalogue step drops them.
 
 Resulting film sets (`meta.film_sets`):
 
 | Set | Films | Used by | Rule |
 |---|---|---|---|
-| Catalogue | 41,515 | Views 02 and 03 | Valid release date, year 1915 to 2017, runtime above 0, at least one genre, a title |
-| Financial | 5,285 | Views 01, 04 and 05 | Catalogue films with budget and revenue both above $1,000, minus the excluded films |
+| Catalogue | 59,915 | Views 02 and 03 | Valid release date, year 1915 to 2026, runtime above 0, at least one genre, a title |
+| Financial | 7,617 | Views 01, 04 and 05 | Catalogue films with budget and revenue both above $1,000, minus the excluded films |
 
 Views 02 and 03 use the catalogue because they need no money data.
+
+Films per source (`meta.sources.films`): the catalogue holds 40,993 Kaggle and 18,922 TMDB API
+films, and the financial set holds 5,211 Kaggle and 2,406 TMDB API films.
 
 ### 2.3 Outputs
 
 One file per view plus `meta.json` (`meta.outputs` gives the byte sizes of the five view files). The extension's files (views 06 to 13) are listed in section 10.4.
 Views 01 and 05 store one array per field (columnar). The web loader (`columnsToRows` in
 `web/src/lib/useData.ts`) turns the arrays back into row objects. It throws if a column is
-missing or has the wrong length.
+missing or has the wrong length. In `view01_scatter.json` (and `extension_films.json`) the `genre`
+column is dictionary coded to stay inside the size budgets: it holds integer indexes, and the file
+has `codes: {genre: [sorted names]}`. `useData.ts` decodes the indexes back to names, and throws
+on an index outside the list. Without the coding view 01 was about 562 KB, over its 500 KB budget.
 
 | File | Contents | Bytes (`meta.outputs`) | Budget in `validate.py` |
 |---|---|---|---|
-| `view01_scatter.json` | 5,285 films (columns `id, title, year, budget, revenue, budget_adj, revenue_adj, genre`), `stats`, `downsampled: false`, `cpi_base_year` | 389,601 | 500 KB |
-| `view02_ratings.json` | `bin_edges`, `counts`, `stats`, `min_vote_count`, `bin_width`, `count` | 352 | 20 KB |
-| `view03_genres.json` | `genres`, `year_first`, `year_last`, `films_per_year`, long `rows` (`year, genre, count, share_of_year`) | 52,611 | 200 KB |
-| `view04_ranking.json` | `top_n`, `cpi_base_year`, `films` (row objects; the union of the nominal and adjusted top 25) | 5,650 | 20 KB |
-| `view05_films.json` | `count`, 5,285 films (columns `id, title, year, genre, budget, revenue, revenue_adj, profit, roi, vote_average, vote_count`) | 462,719 | 1 MB |
+| `view01_scatter.json` | 7,617 films (columns `id, title, year, budget, revenue, budget_adj, revenue_adj, genre`, with `genre` as indexes into `codes`), `codes`, `stats`, `downsampled: false`, `cpi_base_year` | 507,647 | 500 KB |
+| `view02_ratings.json` | `bin_edges`, `counts`, `stats`, `min_vote_count`, `bin_width`, `count` | 361 | 20 KB |
+| `view03_genres.json` | `genres`, `year_first`, `year_last`, `films_per_year`, long `rows` (`year, genre, count, share_of_year`) | 58,234 | 200 KB |
+| `view04_ranking.json` | `top_n`, `cpi_base_year`, `films` (row objects; the union of the nominal and adjusted top 25) | 5,050 | 20 KB |
+| `view05_films.json` | `count`, 7,617 films (columns `id, title, year, genre, budget, revenue, revenue_adj, profit, roi, vote_average, vote_count`) | 669,342 | 1 MB |
 | `meta.json` | Steps, film sets, thresholds, rules, CPI source, citation, exclusions, output sizes | not listed | 20 KB |
+
+View 01 is tight: 507,647 bytes is about 495.7 KB of its 500 KB (512,000 byte) budget, so a
+larger financial set would need another cut.
 
 The page loads each view's file lazily as its section approaches (`web/src/App.tsx`,
 `useData`). View 03's file is also loaded for view 01, because view 01 needs the genre list
@@ -112,6 +140,8 @@ at the first failed assert. The checks below cover views 01 to 05 and `meta.json
 - Each file is under its size budget (table above).
 - The step log chains: each step's `rows_before` equals the previous step's `rows_after` in its
   branch, `dropped = rows_before - rows_after`, and the last steps equal the stated film-set sizes.
+- Coded columns (`assert_codes`, views 01 and the extension films): the codes are sorted and
+  unique, every index is valid, and every code is used.
 - View 01: row count equals the financial set; exact column list and equal column lengths;
   budget and revenue above the suspect threshold; years inside the year range; ids unique;
   `cpi_base_year` matches `meta.cpi.base_year`; all four Pearson r values are within -1 to 1;
@@ -121,7 +151,7 @@ at the first failed assert. The checks below cover views 01 to 05 and `meta.json
   `meta.vote_count_survivors.catalogue` at that threshold; `p5 <= median <= p95`; the in-band
   share is within 0 to 1.
 - View 03: 9 genres (top N plus `Other`, `Other` last), unique and trimmed; the year list is
-  continuous and ends before the excluded partial year; every year has at least the minimum
+  continuous and ends before the excluded partial year (2026); every year has at least the minimum
   film count; the year by genre grid is complete; shares in each year sum to 1 within 0.002.
 - View 04: the nominal and adjusted top 25 lists are different orderings; ranks 1 to 25 are
   present in both rankings; revenue values are above the suspect threshold; years are in range.
@@ -138,27 +168,29 @@ Values are `meta.thresholds` unless noted. They are constants at the top of `dat
 |---|---|---|---|
 | `suspect_money_threshold` | $1,000 | Financial set: budget and revenue must both be above it | Entries at or below it are treated as data-entry errors. The code comment gives an example of a budget "in millions" typed as a tiny number (113 for $113M) |
 | Zero money | 0 or missing | Financial set: dropped | "A budget or revenue of 0 means unreported" (`meta.rules.zero_money`), so those films are dropped, not treated as real zeros |
-| `year_min`, `year_max` | 1915, 2017 | Catalogue | The dataset is a mid-2017 snapshot (comment on `YEAR_MAX`) |
+| `year_min`, `year_max` | 1915, 2026 | Catalogue | The TMDB API fetch runs to late 2026, so 2026 is a partial year (comment on `YEAR_MAX`) |
+| `SOURCE_SWITCH_YEAR` | 2017 | Source split | Kaggle films dated 2017 or later are dropped, API films fill those years (`meta.sources.switch_year`). The API was asked only for films with at least 20 votes (`meta.dataset_recent.min_vote_count`) |
 | Runtime | above 0 | Catalogue | Missing or 0 runtime dropped |
 | `min_vote_count` | 50 | View 02 only (rating histogram) | Ratings from a handful of votes are noise |
-| `vote_count_survivors` | Catalogue: 15,574 at 20 votes, 9,085 at 50, 6,031 at 100. Financial: 4,838, 4,349, 3,784 | Reported in meta for the choice of threshold | Candidates are `VOTE_COUNT_CANDIDATES = [20, 50, 100]` |
+| `vote_count_survivors` | Catalogue: 34,225 at 20 votes, 19,974 at 50, 13,095 at 100. Financial: 7,172, 6,473, 5,689 | Reported in meta for the choice of threshold | Candidates are `VOTE_COUNT_CANDIDATES = [20, 50, 100]` |
 | `rating_bin_width` | 0.5 | View 02 | 20 bins from 0 to 10 |
-| `rating_band` | 5.5 to 7.5 | View 02, honest mode shading and share | `stats.films_in_band` 6,986 of 9,085 (`stats.share_in_band` 0.769) |
+| `rating_band` | 5.5 to 7.5 | View 02, honest mode shading and share | `stats.films_in_band` 15,517 of 19,974 (`stats.share_in_band` 0.7769) |
 | `genre_top_n` | 8 | View 03 | Top 8 genres by tag count in the view's year range, plus `Other` |
 | `genre_min_films_per_year` | 100 | View 03 | Shares from a few dozen films swing from year to year (comment on the constant) |
-| `ranking_top_n` | 25 | View 04 | The file holds the union of the nominal and adjusted top 25 (41 films, `view04_ranking.json`) |
+| `ranking_top_n` | 25 | View 04 | The file holds the union of the nominal and adjusted top 25 (37 films, `view04_ranking.json`) |
 | Excluded film | Alice in Wonderland (1951), id 12092 | Removed from the financial set | `meta.excluded_films[0].reason`: TMDB lists revenue as $572,000,000, far beyond what a 1951 release earned; it would rank 2nd in the inflation-adjusted ranking on that value alone |
 
 Notes on how some thresholds work:
 
-- **View 03 year range.** `view03_year_range` starts at the last full year (2016) and walks
+- **View 03 year range.** `view03_year_range` starts at the last full year (2025) and walks
   back while each year has at least 100 catalogue films. It stops at the first year below 100.
-  The result is 1932 to 2016 (`meta.view03.year_first`, `year_last`), covering 40,344 catalogue
+  The result is 1932 to 2025 (`meta.view03.year_first`, `year_last`), covering 58,506 catalogue
   films (`meta.view03.films_in_range`). The smallest year in range is 1938 with 122 films
   (`view03_genres.json`, `films_per_year`).
-- **Partial final year.** 2017 is excluded from view 03. The build checks this against the
-  data and stops if 2017 has at least half as many films as 2016. It has 493 films against
-  1,498 in 2016 (`meta.view03.partial_year_films`, `previous_year_films`).
+- **Partial final year.** `YEAR_MAX` (2026) is a partial year and is excluded from view 03. The
+  check is date based: the build stops unless the latest release date (2026-11-27) falls in
+  `YEAR_MAX` and is not December 31. The year has 731 films against 1,328 in 2025
+  (`meta.view03.partial_year_films`, `previous_year_films`).
 - **Exclusion list.** `EXCLUDED_FILMS` in `build.py`. The build stops if an entry no longer
   matches the data (id, title and year). No outside value is substituted. The film stays in the
   catalogue, so views 02 and 03 still count it.
@@ -170,7 +202,7 @@ Notes on how some thresholds work:
   Documentary, then Other (`view03_genres.json`, `genres`).
 - **View 02 bins.** Bins are half open, `[a, b)`, except the last, which is `[9.5, 10]`
   (comment in `build_view02`). The histogram uses the catalogue films with at least 50 votes:
-  9,085 films, mean 6.36, median 6.4, 5th percentile 4.9, 95th percentile 7.7
+  19,974 films, mean 6.41, median 6.42, 5th percentile 4.97, 95th percentile 7.75
   (`view02_ratings.json`, `stats`).
 - **View 04 ranks.** Rank is computed over the whole financial set, by revenue and by adjusted
   revenue. Ties are broken by id (`rank(method="first")` after sorting by id), so builds repeat.
@@ -187,10 +219,16 @@ for a given film.
 
 - Base year: 2024 (`meta.cpi.base_year`, `CPI_BASE_YEAR`). Base CPI value: 313.689
   (`meta.cpi.base_value`).
+- Years after 2024 have no full annual average (`meta.cpi.recent_years_rule`), so each uses the
+  mean of the monthly BLS values published so far (`fetch_recent_cpi_from_bls`; months BLS did not
+  collect are skipped). 2025 is 321.943 from 11 months (October 2025 was never collected). 2026
+  is 332.769 from 10 months. They are cached in `data/raw/cpi_u_recent.csv` and listed in
+  `meta.cpi.recent_years`. The 2026 value will change if the data is rebuilt after more months
+  are published.
 - Reason for 2024 (`meta.cpi.base_year_reason`): it is the latest year whose annual average
-  covers all 12 months. The 2025 average exists, but October 2025 was not collected because of
-  the 2025 lapse in appropriations (comment on `CPI_BASE_YEAR`).
-- The build stops if the CPI file lacks any year from 1915 to 2017 or the base year, or holds a
+  covers all 12 months. October 2025 was not collected because of the 2025 lapse in
+  appropriations (comment on `CPI_BASE_YEAR`).
+- The build stops if the CPI data lacks any year from 1915 to 2026 or the base year, or holds a
   non-positive value.
 - Lifetime gross includes re-releases, so adjusting by the original release year's CPI overstates
   older films that earned money in later re-releases (`meta.rules.lifetime_gross`).
@@ -215,7 +253,7 @@ a `data-mark-id` attribute (used by the test in section 7).
 
 ### 5.1 View 01: Does a bigger budget mean bigger revenue?
 
-- **Data file:** `view01_scatter.json` (financial set, 5,285 films, not downsampled).
+- **Data file:** `view01_scatter.json` (financial set, 7,617 films, not downsampled).
 - **Marks:** one circle per film. Radius 2.5 px, fill opacity 0.45, filled with the genre color of
   the film's primary genre (section 6). Dimmed marks use opacity 0.07.
 - **Axes:** x is budget, y is revenue. Compact currency tick labels.
@@ -224,18 +262,18 @@ a `data-mark-id` attribute (used by the test in section 7).
 |---|---|---|
 | Money columns plotted | Nominal `budget`, `revenue` | Inflation-adjusted `budget_adj`, `revenue_adj` (base year 2024) |
 | Scale type | Linear only | Linear by default; reader can switch to log |
-| X domain | 5th to 99.5th percentile of nominal budget: $750,000 to about $217,900,000 | Linear: 0 to the largest adjusted budget ($1,669,762,941). Log: whole powers of ten around the adjusted extent |
-| Y domain | 5th to 98th percentile of nominal revenue: about $304,116 to about $653,934,809 | Linear: 0 to the largest adjusted revenue ($9,031,003,831). Log: whole powers of ten around the adjusted extent |
+| X domain | 5th to 99.5th percentile of nominal budget: about $752,240 to $250,000,000 | Linear: 0 to the largest adjusted budget ($1,669,762,941). Log: whole powers of ten around the adjusted extent |
+| Y domain | 5th to 98th percentile of nominal revenue: about $205,916 to about $713,936,263 | Linear: 0 to the largest adjusted revenue ($9,031,003,831). Log: whole powers of ten around the adjusted extent |
 | Baseline | Non-zero on both axes | Zero on both axes (linear); decades on log |
 | Clipping | Yes. An SVG clip path hides points outside the window. They stay in the DOM and the data | No clipping. All points are inside the domain |
-| Break-even line | Not drawn | Dashed line where revenue equals budget, with a label giving the share of films below it (`stats.share_lost_money`, 0.2956) |
+| Break-even line | Not drawn | Dashed line where revenue equals budget, with a label giving the share of films below it (`stats.share_lost_money`, 0.3382) |
 | Dollars | Nominal | Adjusted to 2024 dollars (axis labels and tooltip say which) |
 | Ordering | Not applicable | Not applicable |
 
 The window percentiles are `VIEW01_BUDGET_WINDOW = [0.05, 0.995]` and
 `VIEW01_REVENUE_WINDOW = [0.05, 0.98]` in `encodings.ts`. The percentile is computed with
-d3-array `quantile` on all nominal values. With this build, 4,710 films fall inside both
-windows and 575 fall outside. Of those 575, 113 are above the window (budget or revenue past
+d3-array `quantile` on all nominal values. With this build, 6,769 films fall inside both
+windows and 848 fall outside. Of those 848, 168 are above the window (budget or revenue past
 the top cut): the biggest budgets and hits. The page computes these two counts live for its
 step 2 annotation, which also draws the top edge of the plot in the accent color.
 
@@ -246,13 +284,13 @@ The data does not allow a window that is genuinely tighter. Every truncated wind
 (a grid of percentile windows on both axes) has a lower Pearson r than the full nominal range,
 because cutting a range lowers the correlation. The window was chosen by rendering
 candidates and keeping the one with the clearest steep climb. Inside it, r is about 0.67 in
-nominal dollars, against 0.50 for the honest chart's adjusted dollars, so the misleading
+nominal dollars, against 0.55 for the honest chart's adjusted dollars, so the misleading
 version still reads as the stronger link. Most of that gap comes from nominal dollars, not
 from the cut.
 
-Statistics in the JSON (`stats`): Pearson r and r squared for nominal (0.73, 0.5328), nominal
-log-log (0.6449, 0.416), adjusted (0.4985, 0.2485) and adjusted log-log (0.6429, 0.4134), plus
-`films_lost_money` 1,562. The honest caption shows r squared for adjusted dollars with the
+Statistics in the JSON (`stats`): Pearson r and r squared for nominal (0.7136, 0.5093), nominal
+log-log (0.6322, 0.3997), adjusted (0.5522, 0.305) and adjusted log-log (0.6507, 0.4234), plus
+`films_lost_money` 2,576. The honest caption shows r squared for adjusted dollars with the
 nominal value in brackets. The log note shows r squared of the adjusted logs.
 
 Interactions:
@@ -271,17 +309,17 @@ Interactions:
 
 ### 5.2 View 02: How inflated are ratings?
 
-- **Data file:** `view02_ratings.json` (catalogue films with at least 50 votes, 9,085 films, 20
+- **Data file:** `view02_ratings.json` (catalogue films with at least 50 votes, 19,974 films, 20
   bins of width 0.5).
 - **Marks:** one bar per bin, 20 in both modes. Gray fill. The hovered bar is darker.
 
 | Encoding | Misleading | Honest |
 |---|---|---|
-| X domain | `[round(p5), round(p95)]` of ratings: 5 to 8 (p5 = 4.9, p95 = 7.7) | 0 to 10 |
-| Y baseline | Starts at the shortest bar fully inside the x window, rounded down to a nice tick: 700 (shortest visible bar is 780 films, tallest is 1,896) | 0 |
-| Y top | The tallest bar of all bins, rounded up to a nice tick: 1,900 | The tallest bar of all bins (1,896) |
+| X domain | `[round(p5), round(p95)]` of ratings: 5 to 8 (p5 = 4.97, p95 = 7.75) | 0 to 10 |
+| Y baseline | Starts at the shortest bar fully inside the x window, rounded down to a nice tick: 1,400 (shortest visible bar is 1,577 films, tallest is 4,375) | 0 |
+| Y top | The tallest bar of all bins, rounded up to a nice tick: 4,400 | The tallest bar of all bins (4,375) |
 | Clipping | Yes (clip path). Bins outside 5 to 8 stay in the DOM | No |
-| Reference marks | None | Mean (6.36, solid line) and median (6.4, dashed line), one label; the 5.5 to 7.5 band shaded with its share of films (76.9%) |
+| Reference marks | None | Mean (6.41, solid line) and median (6.42, dashed line), one label; the 5.5 to 7.5 band shaded with its share of films (77.7%) |
 | Dollars, ordering | Not applicable | Not applicable |
 
 The y domain in misleading mode is `scaleLinear().domain([minVisible, maxCount]).nice()`
@@ -297,7 +335,7 @@ shows a tooltip with the bin range, count and total; a data table of bin edges a
 
 ### 5.3 View 03: Which genres are actually growing?
 
-- **Data file:** `view03_genres.json` (catalogue films, 1932 to 2016, 9 genres, 765 rows of
+- **Data file:** `view03_genres.json` (catalogue films, 1932 to 2025, 9 genres, 846 rows of
   year by genre).
 - **Marks:** one area per genre, 9 in both modes (8 genres plus `Other`).
 
@@ -306,8 +344,8 @@ shows a tooltip with the bin range, count and total; a data table of bin edges a
 | Layout | One stacked area chart | Small multiples: one panel per genre, 3 columns by 3 rows (`VIEW03_COLUMNS = 3`) |
 | Measure | Film count (tag count) | Film count by default; reader can switch to share of the year's genre tags |
 | Baseline | Only the bottom band has a flat zero baseline; every other band sits on the ones below | Every panel has a zero baseline |
-| Y domain | 0 to the tallest yearly stack: 3,259 | One y scale shared by all panels. Count: 0 to 756 (largest single genre count in any year). Share: 0 to 0.3299 (largest single share) |
-| X domain | 1932 to 2016 | 1932 to 2016 (same) |
+| Y domain | 0 to the tallest yearly stack: 4,819 | One y scale shared by all panels. Count: 0 to 1,057 (largest single genre count in any year). Share: 0 to 0.3299 (largest single share) |
+| X domain | 1932 to 2025 | 1932 to 2025 (same) |
 | Ordering | Stack order is the `genres` list order, `Other` on top | Panel order is the `genres` list order (Drama first, `Other` last) |
 | Dollars, clipping | Not applicable | Not applicable |
 
@@ -331,9 +369,9 @@ Interactions:
 
 ### 5.4 View 04: Is Avatar really the biggest movie ever?
 
-- **Data file:** `view04_ranking.json` (41 films: the union of the top 25 by nominal revenue and
-  the top 25 by adjusted revenue, ranked across the whole 5,285 film financial set).
-- **Marks:** one horizontal bar per film, rendered as a list. All 41 rows are always in the DOM.
+- **Data file:** `view04_ranking.json` (37 films: the union of the top 25 by nominal revenue and
+  the top 25 by adjusted revenue, ranked across the whole 7,617 film financial set).
+- **Marks:** one horizontal bar per film, rendered as a list. All 37 rows are always in the DOM.
   Only the first N rows are inside the visible height. The rest are clipped by overflow.
 
 | Encoding | Misleading | Honest |
@@ -346,8 +384,9 @@ Interactions:
 | Baseline, clipping | Zero baseline, bars not clipped | Same |
 | Visible rows | `visibleBars` rows, at most 15 (`VIEW04_VISIBLE_BARS`), fewer on short charts | Same |
 
-At the current build, rank 1 nominal is Avatar (2009, $2,787,965,087) and rank 1 adjusted is Gone
-with the Wind (1939, $9,031,003,831). Avatar is 3rd adjusted. Both are read from the data by the
+At the current build, rank 1 nominal is Avengers: Endgame (2019, $2,942,661,253) and rank 1
+adjusted is Gone with the Wind (1939, $9,031,003,831). Endgame is 6th adjusted. Avatar (2009,
+$2,787,965,087) is 2nd nominal and 3rd adjusted. Both are read from the data by the
 page, not typed. Row order changes with a layout animation (Framer Motion `layout="position"`,
 0.6 s), so each row moves from its nominal position to its adjusted position.
 
@@ -357,16 +396,16 @@ fewer than 15 rows.
 
 When annotated in misleading mode, release years are highlighted in the accent color. The page
 also states the span of release years in the visible nominal list. Honest mode states the adjusted
-leader and the rank the nominal leader falls to. View 04 shows its caveats (the data ends 2017-12-27 so it
+leader and the rank the nominal leader falls to. View 04 shows its caveats (the data ends 2026-11-27 and recent revenue can still grow, so it
 is a ranking in this dataset, lifetime gross includes re-releases, and the CPI source and base
 year) in both modes.
 
 Interactions: the mode toggle; hover on a row shows a tooltip with the title, year, nominal
-revenue and rank, and adjusted revenue and rank; a data table of all 41 films in nominal order.
+revenue and rank, and adjusted revenue and rank; a data table of all 37 films in nominal order.
 
 ### 5.5 View 05: What even counts as success?
 
-- **Data file:** `view05_films.json` (financial set, 5,285 films).
+- **Data file:** `view05_films.json` (financial set, 7,617 films).
 - **Mode:** none. The chart is always drawn in the honest encoding (`mode="honest"`).
 - **Marks:** one circle per film. Gray (dimmed, opacity 0.22, radius 2) for all films; films that
   count as successful are redrawn in the accent color (radius 2.75). Hover adds a ring.
@@ -449,33 +488,45 @@ Source: `web/src/lib/theme.ts`.
 
 From `meta.rules`, `meta.json` and the code:
 
-- **Dataset end.** The data ends at 2017-12-27 (`meta.latest_release_date`). Later films are
-  absent, and every ranking is a ranking within this dataset. The page states this. The build
-  comment describes the dataset as a mid-2017 snapshot, and 2017 is treated as partial (493
-  films against 1,498 in 2016).
+- **Dataset end.** The data ends at 2026-11-27 (`meta.latest_release_date`). Later films are
+  absent, and every ranking is a ranking within this dataset. 2026 is a partial year (731 films
+  against 1,328 in 2025) and is left out of view 03.
+- **Two sources and the seam at 2017.** Films before 2017 come from the Kaggle snapshot, which
+  holds films with any vote count. Films from 2017 on come from the TMDB API, which was asked
+  only for films with at least 20 votes. Both are TMDB data read at different times. The genre
+  mix shifts at 2017 for this reason: Documentary is 7.9% of the genre labels of all Kaggle
+  films from 2010 to 2016, 2.9% of those of films with at least 20 votes, and 4.1% of those of
+  TMDB API films from 2017 to 2019. Film counts per year jump at 2017 (1,471 in 2016, 2,442 in
+  2017). Part of any change across 2017 in views 02 and 03 can come from the source change and
+  not from the films.
+- **Recent revenue.** Revenue is what TMDB lists on the day the data was fetched. Films released
+  in the last months of the data may still be in cinemas, so their revenue can still grow
+  (`meta.rules.recent_revenue`).
+- **CPI after 2024.** 2025 and 2026 use the mean of the monthly values, not an annual average
+  (section 4).
 - **Lifetime gross.** Revenue includes re-releases. Adjusting it by the original release year's
   CPI overstates older films that earned money in later re-releases (`meta.rules.lifetime_gross`).
 - **Reported figures.** Budgets and revenues are the figures reported to TMDB, not audited
-  accounts. Most films do not report both. 5,285 of 41,515 catalogue films (12.7%) are in the
+  accounts. Most films do not report both. 7,617 of 59,915 catalogue films (12.7%) are in the
   financial set, so it is a small subset of the catalogue. The step "Drop budget or revenue of 0
-  or missing" removes 36,163 films.
+  or missing" removes 52,211 films.
 - **US prices only.** Worldwide revenue is adjusted with US consumer prices. Exchange rates and
   price changes in other countries are not considered.
 - **Catalogue coverage over time.** TMDB may list recent films more completely than old ones,
   so part of any growth over time can reflect the catalogue and not the films.
 - **Multi-genre counting.** In view 03 a film with several genres counts once in each, so the
   stacked total is a count of genre tags and is larger than the count of films. The total of
-  the tallest stack year is 3,259 tags (`maxStackTotal`).
+  the tallest stack year is 4,819 tags (`maxStackTotal`).
 - **Primary genre.** View 01 colors by the first genre TMDB lists. This is an order TMDB gives,
   not a judgement about the film's main genre.
-- **Rating filter.** View 02 keeps 9,085 of 41,515 catalogue films (21.9%) because of the
+- **Rating filter.** View 02 keeps 19,974 of 59,915 catalogue films (33.3%) because of the
   50-vote minimum.
 - **Excluded film.** Alice in Wonderland (1951) is removed from views 01, 04 and 05 only.
   Other films with wrong money values may remain, because the filters catch only zero values,
   values at or below $1,000, and the one documented exclusion.
 - **Small budgets and ROI.** ROI on very small budgets can be extreme. View 05 applies a budget
   floor (10th percentile by default) to the ROI metric only, and says so on the page.
-- **Missing values after filters.** The CPI file has to cover 1915 to 2017 and 2024, or the build
+- **Missing values after filters.** The CPI data has to cover 1915 to 2026 and 2024, or the build
   stops. Fields with null or non-finite values fail validation.
 
 ## 9. Decisions on the project brief
@@ -513,11 +564,11 @@ checks, listed here. Extension figures are in `meta.extension` and `meta.ml`, th
 
 | View | Film set | Extra filter |
 |---|---|---|
-| 06 Release month | Financial set, 5,285 films | None (`view06_month.json`, `count`) |
-| 07 Runtime and rating | Catalogue films with at least 50 votes, 9,085 films | `extension_films_min_vote_count` 50, the same threshold as view 02 (`meta.extension.steps`: 41,515 to 9,085, dropped 32,430) |
-| 08 Votes and rating | Same 9,085 films as view 07 (`extension_films.json`) | None |
-| 09 Studios | Financial set, 5,285 films | None |
-| 10 to 13 | Financial set, split by release year (section 10.3) | Train 3,900 films, test 1,385 (`meta.ml.split`) |
+| 06 Release month | Financial set, 7,617 films | None (`view06_month.json`, `count`) |
+| 07 Runtime and rating | Catalogue films with at least 50 votes, 19,974 films | `extension_films_min_vote_count` 50, the same threshold as view 02 (`meta.extension.steps`: 59,915 to 19,974, dropped 39,941) |
+| 08 Votes and rating | Same 19,974 films as view 07 (`extension_films.json`) | None |
+| 09 Studios | Financial set, 7,617 films | None |
+| 10 to 13 | Financial set, split by release year (section 10.3) | Train 3,900 films, test 3,717 (`meta.ml.split`) |
 
 Views 07 and 08 round `vote_average` to 1 decimal and sort by `id` (`build_extension_films`).
 The release month in view 06 comes from `release_date`. The step log for the extension is kept
@@ -527,9 +578,9 @@ in `meta.extension.steps` and `meta.ml.steps`, separate from `meta.steps`.
 
 | Output | Contents |
 |---|---|
-| `view06_month.json` | `slope` 0.9528, `intercept` 1.301, `r2` 0.4134: least squares of `ln(revenue_adj)` on `ln(budget_adj)` over all 5,285 films (`np.polyfit`, r2 as 1 minus residual over total sum of squares). `overall_relative_median` 1.28. `months`: 12 rows with `count`, `revenue_sum` (nominal), `revenue_adj_sum`, `median_revenue_adj`, `share_profitable` (revenue above budget), and `relative_median`, `relative_p25`, `relative_p75` |
-| `extension_films.json` | `pearson_runtime_rating` 0.2329; `spearman_logvotes_rating` 0.148 (Pearson on ranks of `log10(vote_count)` and `vote_average`); `runtime_bins`; `top_voted`; `films` (columns `id, title, year, genre, runtime, vote_average, vote_count`) |
-| `view09_studios.json` | `studios` (top 12), `concentration` by decade, `unknown_films` 151, `unknown_share_of_total_adj` 0.0016, `total_revenue_adj` 919,066,891,479 |
+| `view06_month.json` | `slope` 0.9872, `intercept` 0.5378, `r2` 0.4234: least squares of `ln(revenue_adj)` on `ln(budget_adj)` over all 7,617 films (`np.polyfit`, r2 as 1 minus residual over total sum of squares). `overall_relative_median` 1.345. `months`: 12 rows with `count`, `revenue_sum` (nominal), `revenue_adj_sum`, `median_revenue_adj`, `share_profitable` (revenue above budget), and `relative_median`, `relative_p25`, `relative_p75` |
+| `extension_films.json` | `pearson_runtime_rating` 0.1863; `spearman_logvotes_rating` 0.1673 (Pearson on ranks of `log10(vote_count)` and `vote_average`); `runtime_bins`; `top_voted`; `films` (columns `id, title, year, genre, runtime, vote_average, vote_count`, with `genre` as indexes into `codes`); `codes` |
+| `view09_studios.json` | `studios` (top 12), `concentration` by decade, `unknown_films` 156, `unknown_share_of_total_adj` 0.0014, `total_revenue_adj` 1,150,687,372,021 |
 
 How they are computed:
 
@@ -541,10 +592,10 @@ How they are computed:
   `RUNTIME_BIN_END`, `RUNTIME_BIN_WIDTH`), 15 bins. The first (60 to 70) holds every film under 70
   minutes, the last (200 to 210) every film of 200 minutes or more (`open_low`, `open_high`).
   Each bin has `n`, `mean`, `median`, `p25`, `p75` of `vote_average`. A bin with fewer than 30 films
-  is flagged `thin` (`RUNTIME_MIN_BIN_N`): one bin, 190 to 200 minutes, 18 films.
+  is flagged `thin` (`RUNTIME_MIN_BIN_N`): one bin, 190 to 200 minutes, 27 films.
 - **Top voted (view 08).** The 25 films with the most votes (`TOP_VOTED_N`, ties by id), each with
-  `rating_rank`: rank by `vote_average` among the 9,085 films, 1 = highest, ties share the lowest
-  rank. Examples: Inception 65, The Dark Knight 15, Avatar 1,527.
+  `rating_rank`: rank by `vote_average` among the 19,974 films, 1 = highest, ties share the lowest
+  rank. Examples: Parasite 51, Avengers: Infinity War 160, Venom 6,308.
 - **Studio split (view 09).** Each film's nominal and adjusted revenue is divided equally among
   its listed production companies. A company repeated within one film counts once. A film with
   no company is credited to `Unknown` (`credit_table`). `Unknown` is left out of the top 12 and
@@ -552,11 +603,12 @@ How they are computed:
   largest by credited adjusted revenue (`STUDIO_TOP_N`, ties by name). `share_of_total_adj`
   divides by all adjusted revenue including `Unknown`. `median_revenue_adj_per_film` is the
   median of the full, unsplit adjusted revenue of the company's films.
-- **Concentration (view 09).** For the decades 1970, 1980, 1990, 2000, 2010 (`DECADES`), the
+- **Concentration (view 09).** For the decades 1970, 1980, 1990, 2000, 2010, 2020 (`DECADES`), the
   share of that decade's adjusted revenue credited to the top 5 and top 10 companies of the
-  decade (`CONCENTRATION_TOPS`). The 2010 decade is marked `partial`: the data ends in 2017.
-  Top 5 runs from 0.4736 (1970s) to 0.1503 (2000s) and 0.1746 (2010s so far); top 10 from 0.6137 to
-  0.2561 and 0.2717 (`concentration`).
+  decade (`CONCENTRATION_TOPS`). The 2020 decade is marked `partial`: the data ends in 2026
+  (`studio_split` in `meta.extension.rules` says the last decade is partial). Top 5 runs from
+  0.4736 (1970s) to 0.1503 (2000s), 0.1826 (2010s) and 0.1794 (2020s so far); top 10 from 0.6137 to
+  0.2561, 0.2652 and 0.2876 (`concentration`).
 
 ### 10.3 Machine learning (`data/ml.py`)
 
@@ -566,7 +618,7 @@ loads the resulting JSON and contains no model code. Every model uses `random_st
 | Item | Value (`meta.ml`, constant) |
 |---|---|
 | Target | `ln(revenue_adj)` (`meta.ml.target`) |
-| Split | Time based. Train: release year up to 2010 (`TRAIN_LAST_YEAR`), 3,900 films. Test: 2011 to 2017, 1,385 films. The test set is not used for fitting, the genre list or the studio list (`meta.ml.split.rule`) |
+| Split | Time based. Train: release year up to 2010 (`TRAIN_LAST_YEAR`), 3,900 films. Test: 2011 to 2026, 3,717 films. The test set is not used for fitting, the genre list or the studio list (`meta.ml.split.rule`) |
 | Regressor | `HistGradientBoostingRegressor`, `max_iter` 300, `learning_rate` 0.05 (`REG_PARAMS`), other settings at the library default |
 | Baseline | `LinearRegression` on `log_budget` alone |
 | Classifier | `HistGradientBoostingClassifier`, library defaults, `random_state` 0 |
@@ -590,11 +642,11 @@ Metrics (`regression_metrics`, `ml_revenue.json` `metrics`), all on log revenue:
 
 | Model, films | R2 (`r2_score`) | `mae_log` | `median_abs_pct_error` |
 |---|---|---|---|
-| Leaky, train | 0.8908 | 0.4877 | 0.3374 |
-| Leaky, test | 0.6057 | 1.0496 | 0.6185 |
-| Honest, train | 0.7781 | 0.7217 | 0.5015 |
-| Honest, test | 0.4756 | 1.2571 | 0.6778 |
-| Baseline (budget only), test | 0.4327 | 1.2717 | 0.6541 |
+| Leaky, train | 0.8916 | 0.4878 | 0.3384 |
+| Leaky, test | 0.448 | 1.3249 | 0.8584 |
+| Honest, train | 0.7792 | 0.7201 | 0.4964 |
+| Honest, test | 0.4228 | 1.3682 | 0.7577 |
+| Baseline (budget only), test | 0.3688 | 1.4068 | 0.7454 |
 
 `mae_log` is the mean absolute error of the log prediction. `median_abs_pct_error` is the median
 of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
@@ -604,8 +656,8 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
   the value is the drop in R2 on the test set. It is the mean and standard deviation over 10
   repeats (`IMPORTANCE_REPEATS`), `RandomState(0)`. Families: budget, year, month, runtime, genre
   (`primary_*` and `has_*`), studios (`n_companies`, `major_studio`), and, for the leaky model,
-  votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6807, studios 0.0615, runtime
-  0.0275, genre 0.0128, month 0.001, year 0. Leaky model: votes 0.554, budget 0.2564
+  votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6559, studios 0.0505, runtime
+  0.0461, genre 0.0153, year 0, month -0.0015. Leaky model: votes 0.4345, budget 0.2761
   (`ml_drivers.json`).
 - **Partial dependence.** Computed by hand for the honest model (`partial_dependence`): one
   setting is applied to every training film, the log predictions are averaged and
@@ -617,8 +669,8 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
 - **Hit classifier.** A film is a hit if `roi >= 2` (`HIT_ROI`, return as revenue divided by
   budget, nominal). Honest features, same split. The 0.5 probability threshold turns a probability
   into "predicted hit". Reported in `ml_hit.json`: `base_rate_train` 0.5126, `base_rate_test`
-  0.5235, `accuracy_test` 0.5993, `majority_accuracy_test` 0.5235 (the larger of the hit and
-  non-hit shares in the test films), `roc_auc_test` 0.6334, `brier_test` 0.243. `calibration`
+  0.4391, `accuracy_test` 0.5981, `majority_accuracy_test` 0.5609 (the larger of the hit and
+  non-hit shares in the test films), `roc_auc_test` 0.6319, `brier_test` 0.2392. `calibration`
   has 10 equal-width probability bins (`CALIBRATION_BINS`; empty bins omitted, 10 are present):
   mean predicted probability, observed hit rate and `n`. `surprises` lists 10 films each
   (`SURPRISES_N`): predicted hit with `roi < 1` (`FLOP_ROI`), most confident first; and predicted
@@ -631,7 +683,7 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
   $173,202,515). `year` is fixed at 2010 and `n_companies` at the training median (2.0), and genre
   flags are set to the primary genre only (`meta.ml.predictor`). Dollars are stored as multiples
   of $10,000 (`PRED_MONEY_UNIT`). The three separate models can cross, so each cell is sorted so
-  that p10 <= median <= p90 (133 cells were re-ordered, `quantile_crossings_fixed`). The grid is
+  that p10 <= median <= p90 (106 cells were re-ordered, `quantile_crossings_fixed`). The grid is
   flat, ordered budget, genre, month, runtime, major studio, the last varying fastest
   (`index_order`).
 - **At runtime.** The browser does not run a model. View 13 turns the five selections into an
@@ -642,23 +694,23 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
 
 | File | Contents | Bytes (`meta.extension.outputs`, `meta.ml.outputs`) | Budget in `validate.py` |
 |---|---|---|---|
-| `view06_month.json` | View 06 (above) | 2,528 | 20 KB |
-| `extension_films.json` | Views 07 and 08 | 478,359 | 1 MB |
-| `view09_studios.json` | View 09 | 2,673 | 20 KB |
-| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (1,385 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 323,621 | 600 KB |
-| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,381 | 50 KB |
-| `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,901 | 100 KB |
-| `ml_predictor.json` | Grid (above) | 272,143 | 300 KB |
+| `view06_month.json` | View 06 (above) | 2,529 | 20 KB |
+| `extension_films.json` | Views 07 and 08 (`genre` coded, as in view 01) | 925,047 | 1 MB |
+| `view09_studios.json` | View 09 | 2,767 | 20 KB |
+| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (3,717 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 498,585 | 600 KB |
+| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,385 | 50 KB |
+| `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,881 | 100 KB |
+| `ml_predictor.json` | Grid (above) | 271,847 | 300 KB |
 
 `validate.py` (`check_extension`) adds these checks: no null or non-finite value in the new files;
 each file under its budget; the new files equal the outputs listed in `meta.extension` and
-`meta.ml`. View 06: 12 months in order, counts sum to 5,285, shares within 0 to 1, `0 < p25 <=
+`meta.ml`. View 06: 12 months in order, counts sum to 7,617, shares within 0 to 1, `0 < p25 <=
 median <= p75`, and adjusted totals above nominal totals. Extension films: exact columns and
 equal lengths, vote counts at or above 50, `count` equal to the catalogue survivors at 50 votes,
 unique ids, correlations within -1 to 1, bin counts sum to `count`, `thin` agrees with `n`,
 `p25 <= median <= p75`, 25 top voted films in descending vote order. View 09: 12 studios in
 descending credited revenue, no `Unknown`, shares sum to at most 1, `top5 <= top10`, decades as
-listed. ML: train plus test equals 5,285; the metric sets are complete; the point columns are
+listed. ML: train plus test equals 7,617; the metric sets are complete; the point columns are
 exact and every point id is in view 05; training years are not above 2010 and test years are
 above it; predictions are positive; importance families are the expected sets; partial
 dependence curves are positive with 30 budget points and 12 month points; hit metrics are within 0
@@ -684,8 +736,8 @@ One mark per month in both modes (12).
 | Measure | Total nominal revenue by month (`revenue_sum`) | Median relative revenue (`relative_median`) with a line from `relative_p25` to `relative_p75` |
 | Mark | Bar | Dot and range line |
 | Y scale | Linear, from 0 to the largest total, `nice` | Log, powers of two around 1, symmetric, wide enough for every range (`ratioDomain`, `ratioTicks`); labels such as 0.5x |
-| Reference | None | Dashed line at `overall_relative_median` (1.28), labeled as the typical film of any month |
-| Annotation | Outlines the month with the biggest total and the month with the most films (June $70,199,491,184 nominal; September, 612 films) and a note under the chart | Names the months with the highest and lowest `relative_median` (June 1.669, September 0.827) |
+| Reference | None | Dashed line at `overall_relative_median` (1.345), labeled as the typical film of any month |
+| Annotation | Outlines the month with the biggest total and the month with the most films (June $92,863,073,718 nominal; September, 872 films) and a note under the chart | Names the months with the highest and lowest `relative_median` (June 1.721, September 0.895) |
 
 X is the month, a band scale of 12. On narrow charts the tick labels shrink to one letter.
 Interactions: the mode toggle, a tooltip over each month's full column, and a data table
@@ -697,7 +749,7 @@ is a dot at the median with a line from `p25` to `p75`. X is linear, from 20 min
 first bin to 10 above the last (`runtimeDomain`), and the two open-ended bins are drawn across that
 padding and labeled. Y is linear, 0 to 10. A thin bin is drawn hollow and dashed. Annotation:
 rings the thin bin and states its film count. Films outside the drawn axis are not plotted
-(`filmsOutsideRuntime`). Tooltip per bin; data table of bins. Pearson r is 0.2329 and r squared
+(`filmsOutsideRuntime`). Tooltip per bin; data table of bins. Pearson r is 0.1863 and r squared
 (`sharedVariation`) is the square of it.
 
 **View 08: Are the most popular films the best rated?** Data `extension_films.json`, no
@@ -707,14 +759,14 @@ log, from 0.8 times the smallest vote count to 1.2 times the largest, ticks at 1
 of them named (`pickLabels`, labels at least 15 px apart), and the highest-rated film ringed in
 the accent color. The sentence under the chart reads the rank facts from `top_voted`
 (`popularitySummary`). Hover snaps to the nearest film within 20 px (Voronoi) and gives a tooltip.
-The Spearman value is 0.148.
+The Spearman value is 0.1673.
 
 **View 09: How concentrated is box office among studios?** Data `view09_studios.json`, no
 toggle. Two panels, side by side from 720 px width, stacked below that. Left: one bar per studio
 (12), sorted by `share_of_total_adj`, linear from 0, with the share as a label. Right: two lines
 over the five decades, top 5 and top 10 share, linear from 0 to the largest top 10 share. The
-2010s point is hollow, the line into it dashed and the point labeled as so far. Annotation:
-outlines the studio with the highest `median_revenue_adj_per_film` (Lucasfilm, $1,132,346,371) with a
+2020s point is hollow, the line into it dashed and the point labeled as so far. Annotation:
+outlines the studio with the highest `median_revenue_adj_per_film` (Marvel Studios, $909,210,356) with a
 note under the chart. Tooltips on bars and decades; two data tables.
 
 **View 10: Can we predict revenue?** Data `ml_revenue.json`. This view is the documented
@@ -724,8 +776,8 @@ model is scored, so the marks differ between modes.
 | | Misleading ("as often published") | Honest ("honest redesign") |
 |---|---|---|
 | Model | Leaky features | Honest features |
-| Films drawn | 3,900 training films (`misleading_points`) | 1,385 unseen test films, 2011 to 2017 (`honest_points`) |
-| Readout | R2 0.89 and typical miss 34% (`leaky_train`, 0.8908 and 0.3374) | R2 0.48, budget-only R2 0.43 and typical miss 68% (`honest_test`, `baseline_test`, 0.4756, 0.4327 and 0.6778) |
+| Films drawn | 3,900 training films (`misleading_points`) | 3,717 unseen test films, 2011 to 2026 (`honest_points`) |
+| Readout | R2 0.89 and typical miss 34% (`leaky_train`, 0.8916 and 0.3384) | R2 0.42, budget-only R2 0.37 and typical miss 76% (`honest_test`, `baseline_test`, 0.4228, 0.3688 and 0.7577) |
 | Tooltip | Actual and predicted | Plus the leaky and budget-only predictions for that film |
 | Annotation | Two lines: graded on training films with vote counts, and the honest R2 | None |
 
@@ -742,7 +794,7 @@ Annotation: outlines each family's bar at the leaky model's value and adds the `
 Tooltips per bar and per point; tables for both.
 
 **View 12: Hit or flop?** Data `ml_hit.json`, no toggle. Readout of `accuracy_test` and
-`majority_accuracy_test` (0.5993 and 0.5235, shown as 60% and 52%). The chart is a calibration plot:
+`majority_accuracy_test` (0.5981 and 0.5609, shown as 60% and 56%). The chart is a calibration plot:
 one dot per probability bin at (mean predicted, observed hit rate), both axes 0 to 100%, with a
 dashed diagonal. Dot area carries `n` (square-root scale, radius 3 to 11 px). Bins under 30
 films are hollow (`SMALL_BIN`). Beside it, two lists of 10 surprises, each with title, year,
@@ -773,19 +825,20 @@ every budget for the chosen film.
 - **Estimates.** Model outputs are estimates, and the copy says so. The model knows only what
   is in the dataset: budget, release year and month, runtime, genres, companies, and (for the
   leaky model) votes. It uses only the columns listed in 10.3.
-- **Time split.** Train on films up to 2010 and test on 2011 to 2017, so test scores describe
+- **Time split.** Train on films up to 2010 and test on 2011 to 2026, so test scores describe
   unseen later films. Genre and studio lists use training films only. The predictor fixes `year`
   at 2010 because tree models do not extrapolate past the years they were trained on
   (`meta.ml.predictor.year_note`); its figures are in 2024 dollars for a film released that year.
 - **Leaky scores.** The "as often published" score uses vote counts and ratings, which exist only
   after release, and is measured on the films the model was fitted on.
 - **Same financial set.** Views 06, 09 and 10 to 13 inherit the financial set's limits (section 8):
-  films that report budget and revenue, lifetime gross, US prices.
+  films that report budget and revenue, lifetime gross, US prices, and the 2017 source seam. The
+  test films (2011 to 2026) mix both sources and include recent films whose revenue can still grow.
 - **Studio split.** Equal splitting ignores each company's real share of a film. Company names
-  are counted as written. The 2010s decade is partial. `Unknown` holds 151 films and 0.16% of adjusted revenue.
-- **View 06 fit.** The reference is the all-films median, 1.28, not 1.0, because the fit sits
+  are counted as written. The 2020s decade is partial. `Unknown` holds 156 films and 0.14% of adjusted revenue.
+- **View 06 fit.** The reference is the all-films median, 1.345, not 1.0, because the fit sits
   below the typical film (`meta.extension.rules.month_fit`).
 - **Thin and open runtime bins.** The first and last bins collect everything beyond them, and
-  bins under 30 films are flagged. Runtime and rating are correlated at r 0.2329.
+  bins under 30 films are flagged. Runtime and rating are correlated at r 0.1863.
 - **Hit definition.** A hit is `roi >= 2` on nominal budget and revenue, a rule chosen in the
-  code (`HIT_ROI`). 52.35% of the test films meet it (`base_rate_test`).
+  code (`HIT_ROI`). 43.91% of the test films meet it (`base_rate_test`).

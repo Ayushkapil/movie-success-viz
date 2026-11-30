@@ -119,8 +119,14 @@ user.email` against the emails on your GitHub account.
 
 ## Data and license
 
-- Film data: [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
-  by Rounak Banik on Kaggle, released under CC0 (public domain). It is a snapshot of TMDB
-  metadata, so budgets and revenues are self-reported and the catalogue ends in 2017.
+- Film data, films before 2017: [The Movies Dataset](https://www.kaggle.com/datasets/rounakbanik/the-movies-dataset)
+  by Rounak Banik on Kaggle, released under CC0 (public domain), a 2017 snapshot of TMDB
+  metadata.
+- Film data, films from 2017 on: the [TMDB API](https://www.themoviedb.org/), fetched by
+  `data/fetch_tmdb.py` (films with at least 20 votes). This product uses the TMDB API but is
+  not endorsed or certified by TMDB. TMDB's terms forbid redistributing the raw data, so it
+  stays in the git-ignored `data/raw/`; only the derived JSON is committed.
+- Both sources are TMDB data, so budgets and revenues are self-reported.
 - Inflation: US Bureau of Labor Statistics CPI-U, series `CUUR0000SA0` (US government
-  work, public domain), annual averages, base year 2024.
+  work, public domain), base year 2024. Annual averages up to 2024; for 2025 and 2026 the
+  mean of the monthly values published so far.
