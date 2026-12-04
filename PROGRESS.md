@@ -4,6 +4,46 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 14 (2026-12-04): new typefaces, plainer controls, a shorter hero
+
+**Status:** The user said the site feels a little AI made, asked for work on the
+typography (they like Verdana) and for what makes it read that way, then picked three of
+the fixes. Done; type check, tests (79) and build pass; checked at 1440px and 375px; all
+figures re-exported. Committed and pushed at the user's request.
+
+### Completed
+
+- Type (`index.css`): Matthew Carter's 1996 screen pair, installed on nearly every Mac,
+  Windows and iOS device, so nothing is downloaded. Georgia, regular weight, sets h1 and
+  h2 only; Verdana sets everything else, charts included. `font-size-adjust: 0.5` on the
+  body tames Verdana's tall x-height (about 8% smaller). DejaVu fallbacks for Linux.
+  Brief 379 (one face for prose, tabular numerals on axes) still holds.
+- Controls: the step buttons are text tabs under a rule, the current one marked by an
+  accent bar; Back and Next are text links, Next in the accent. The version switch and
+  the in-chart Linear / Log switch are words with a slash between them, the chosen one
+  underlined. The locked switch keeps its padlock and gray (Session 8's fix).
+- Section headings: the view number is a muted Georgia numeral above the title, hung in
+  the left margin at 1280px and up. The figure exports show it the same way.
+- Hero: a short left aligned masthead on the sections' grid (byline over a rule, title,
+  framing) instead of a 90vh centered block. The scroll cue the brief asks for is now a
+  link to view 01, and view 01 starts on the first screen.
+
+### What still reads as AI made (reported, not changed)
+
+- Every title is a question and every section has the same four steps; varying them is
+  a copy change in `copy.ts`, the team's call.
+- Step headings end in a period ("As it's usually shown."), even inside the tabs.
+- Microcopy that explains the UI ("The switch unlocks at the Explore step.").
+- The uppercase tracked kicker on the two part intros.
+- Hierarchy carried by two grays; the tidy triads and aphoristic close in the conclusion.
+
+### Next step
+
+1. Team: decide on the copy items above, plus view 07 step 3 (Session 13).
+2. Refetch the TMDB data and the votes within 6 months of 2026-11-29 (TMDB caching limit).
+
+---
+
 ## Session 13 (2026-11-30): votes refreshed for the pre-2017 films, nav relabel
 
 **Status:** The user asked to refresh the vote counts of the pre-2017 films and to fix the
