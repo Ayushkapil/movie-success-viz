@@ -33,7 +33,7 @@ export function Methods({ meta, onEnter }: { meta: Meta; onEnter: (id: string) =
   return (
     <section ref={ref} id={t.id} aria-labelledby={`${t.id}-title`} className="border-t border-rule py-20">
       <Prose>
-        <h2 id={`${t.id}-title`} className="text-3xl font-semibold">
+        <h2 id={`${t.id}-title`} className="text-3xl">
           {t.title}
         </h2>
 

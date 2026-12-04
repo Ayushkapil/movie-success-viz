@@ -24,7 +24,7 @@ export function PartIntro({ copy, onEnter }: { copy: PartIntroCopy; onEnter: (id
     <section ref={ref} id={copy.id} aria-labelledby={`${copy.id}-title`} className="border-t-4 border-double border-rule bg-ink/[0.03] py-20">
       <Prose>
         <p className="text-sm font-semibold tracking-wide text-accent uppercase">{copy.kicker}</p>
-        <h2 id={`${copy.id}-title`} className="mt-2 text-3xl leading-tight font-semibold sm:text-4xl">
+        <h2 id={`${copy.id}-title`} className="mt-2 text-3xl leading-tight sm:text-4xl">
           {copy.title}
         </h2>
         {copy.paragraphs.map((text) => (

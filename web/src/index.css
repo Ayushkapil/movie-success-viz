@@ -14,8 +14,14 @@
   /* The one accent: annotations, the mode toggle, the active nav item. */
   --color-accent: #0f5c63;
 
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /*
+   * Matthew Carter's two screen faces, drawn as a pair in 1996 and installed on nearly
+   * every Mac, Windows and iOS device, so nothing is downloaded. Georgia sets the
+   * headings only; Verdana sets everything else, charts included. DejaVu Sans descends
+   * from Bitstream Vera, which was modelled on Verdana, for Linux.
+   */
+  --font-serif: Georgia, "DejaVu Serif", serif;
+  --font-sans: Verdana, "DejaVu Sans", Geneva, sans-serif;
 }
 
 @layer base {
@@ -28,11 +34,21 @@
   body {
     margin: 0;
     background: var(--color-surface);
-    font-family: var(--font-serif);
-    line-height: 1.6;
+    font-family: var(--font-sans);
+    line-height: 1.65;
+    /* Verdana's x-height is tall; this sets every face to the same x-height, about 8% smaller. */
+    font-size-adjust: 0.5;
   }
 
-  /* Chart text: sans with tabular numerals so tick labels line up. */
+  h1,
+  h2 {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size-adjust: none;
+    letter-spacing: -0.01em;
+  }
+
+  /* Chart text: tabular numerals so tick labels line up. */
   svg text,
   .tabular {
     font-family: var(--font-sans);

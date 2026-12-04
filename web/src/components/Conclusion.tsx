@@ -15,7 +15,7 @@ export function Conclusion({ onEnter }: { onEnter: (id: string) => void }) {
   return (
     <section ref={ref} id={t.id} aria-labelledby={`${t.id}-title`} className="border-t border-rule py-20">
       <Prose>
-        <h2 id={`${t.id}-title`} className="text-3xl leading-tight font-semibold sm:text-4xl">
+        <h2 id={`${t.id}-title`} className="text-3xl leading-tight sm:text-4xl">
           {t.title}
         </h2>
         {t.paragraphs.map((text) => (
