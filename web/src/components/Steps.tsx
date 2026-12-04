@@ -18,13 +18,14 @@ export function Steps({
   onSelect: (index: number) => void
 }) {
   const last = steps.length - 1
+  // Text buttons, not boxes: Next carries the accent as the way on, Back stays quiet.
   const navButton =
-    'rounded-md border border-rule px-3 py-1 text-sm text-ink-2 transition-colors enabled:cursor-pointer enabled:hover:border-ink-3 enabled:hover:text-ink disabled:text-ink-3 disabled:opacity-60'
+    'py-1 text-sm underline-offset-4 transition-colors enabled:cursor-pointer enabled:hover:underline disabled:text-ink-3 disabled:opacity-50'
 
   return (
-    <div className="mt-4 border-t border-rule pt-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <ol aria-label={copy.stepper.label} className="tabular flex flex-wrap gap-1.5">
+    <div className="mt-4 border-t border-rule">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <ol aria-label={copy.stepper.label} className="tabular flex flex-wrap gap-x-2 md:gap-x-5">
           {steps.map((step, index) => {
             const current = index === active
             return (
@@ -35,23 +36,26 @@ export function Steps({
                   aria-controls={`${id}-step`}
                   onClick={() => onSelect(index)}
                   className={[
-                    'cursor-pointer rounded-md border px-3 py-1 text-sm transition-colors',
-                    current ? 'border-ink bg-ink text-surface' : 'border-rule text-ink-2 hover:border-ink-3 hover:text-ink',
+                    // A tab hanging from the rule above: the current step gets a bar in the accent.
+                    '-mt-px min-w-9 cursor-pointer border-t-2 pt-2 pb-1 text-left text-sm transition-colors md:min-w-0',
+                    current ? 'border-accent text-ink' : 'border-transparent text-ink-3 hover:text-ink',
                   ].join(' ')}
                 >
                   {index + 1}
-                  <span className="ml-1.5 hidden md:inline">{step.heading}</span>
+                  <span className="ml-2 hidden md:inline">{step.heading}</span>
                 </button>
               </li>
             )
           })}
         </ol>
-        <div className="flex gap-2">
-          <button type="button" className={navButton} disabled={active === 0} onClick={() => onSelect(active - 1)}>
+        <div className="flex gap-5 pt-2">
+          <button type="button" className={`${navButton} text-ink-2`} disabled={active === 0} onClick={() => onSelect(active - 1)}>
+            <span aria-hidden="true">&larr; </span>
             {copy.stepper.back}
           </button>
-          <button type="button" className={navButton} disabled={active === last} onClick={() => onSelect(active + 1)}>
+          <button type="button" className={`${navButton} font-semibold text-accent`} disabled={active === last} onClick={() => onSelect(active + 1)}>
             {copy.stepper.next}
+            <span aria-hidden="true"> &rarr;</span>
           </button>
         </div>
       </div>

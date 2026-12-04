@@ -246,7 +246,10 @@ function Figure({ view, mode }: { view: ViewKey; mode: Mode }) {
         <div className="relative overflow-hidden bg-surface" style={{ width: FIG.width, height: FIG.height }}>
           <svg ref={header} width={FIG.width} height={FIG.header} className="absolute top-0 left-0">
             <text x={FIG.pad} y={32} fontSize={14}>
-              <tspan fill={color.accent} fontWeight={600}>{t.kicker}</tspan>
+              {/* The view number as on the page: the heading face, muted, not the accent. */}
+              <tspan fill={color.inkMuted} fontSize={18} style={{ fontFamily: 'var(--font-serif)' }}>
+                {t.kicker}
+              </tspan>
               {parts.modeLabel && <tspan dx={10} fill={color.inkSecondary}>{parts.modeLabel}</tspan>}
             </text>
             <text x={FIG.pad} y={68} fontSize={30} fill={color.ink} style={{ fontFamily: 'var(--font-serif)' }}>

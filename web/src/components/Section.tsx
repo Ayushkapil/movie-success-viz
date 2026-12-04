@@ -85,9 +85,12 @@ export function Section<T>({
   return (
     <section ref={ref} id={id} aria-labelledby={`${id}-title`} className="border-t border-rule">
       <div className="mx-auto max-w-6xl px-4 pt-16 pb-16">
-        <header className="max-w-[65ch]">
-          <p className="tabular text-sm font-semibold text-accent">{copy.kicker}</p>
-          <h2 id={`${id}-title`} className="mt-1 text-3xl leading-tight font-semibold sm:text-4xl">
+        <header className="relative max-w-[65ch]">
+          {/* The view number in the heading face, above the title, or hanging in the left margin when there is room. */}
+          <p className="font-serif text-2xl leading-tight text-ink-3 xl:absolute xl:top-0 xl:right-full xl:mr-8 xl:text-4xl">
+            {copy.kicker}
+          </p>
+          <h2 id={`${id}-title`} className="mt-1 text-3xl leading-tight sm:text-4xl xl:mt-0">
             {copy.title}
           </h2>
           <p className="mt-3 text-lg text-ink-2">{copy.why}</p>
