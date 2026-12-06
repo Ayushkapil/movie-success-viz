@@ -660,10 +660,10 @@ Metrics (`regression_metrics`, `ml_revenue.json` `metrics`), all on log revenue:
 
 | Model, films | R2 (`r2_score`) | `mae_log` | `median_abs_pct_error` |
 |---|---|---|---|
-| Leaky, train | 0.8886 | 0.4954 | 0.347 |
-| Leaky, test | 0.5801 | 1.1532 | 0.6751 |
-| Honest, train | 0.7792 | 0.7201 | 0.4964 |
-| Honest, test | 0.4228 | 1.3682 | 0.7577 |
+| Leaky, train | 0.8913 | 0.4903 | 0.3444 |
+| Leaky, test | 0.5759 | 1.1524 | 0.6702 |
+| Honest, train | 0.7781 | 0.7217 | 0.5015 |
+| Honest, test | 0.4183 | 1.3703 | 0.7621 |
 | Baseline (budget only), test | 0.3688 | 1.4068 | 0.7454 |
 
 `mae_log` is the mean absolute error of the log prediction. `median_abs_pct_error` is the median
@@ -674,8 +674,8 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
   the value is the drop in R2 on the test set. It is the mean and standard deviation over 10
   repeats (`IMPORTANCE_REPEATS`), `RandomState(0)`. Families: budget, year, month, runtime, genre
   (`primary_*` and `has_*`), studios (`n_companies`, `major_studio`), and, for the leaky model,
-  votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6559, studios 0.0505, runtime
-  0.0461, genre 0.0153, year 0, month -0.0015. Leaky model: votes 0.4698, budget 0.2573
+  votes (`log1p_votes`, `vote_average`). Honest model, mean: budget 0.6578, studios 0.0503, runtime
+  0.0462, genre 0.0175, year 0, month -0.0015. Leaky model: votes 0.4716, budget 0.2517
   (`ml_drivers.json`).
 - **Partial dependence.** Computed by hand for the honest model (`partial_dependence`): one
   setting is applied to every training film, the log predictions are averaged and
@@ -687,8 +687,8 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
 - **Hit classifier.** A film is a hit if `roi >= 2` (`HIT_ROI`, return as revenue divided by
   budget, nominal). Honest features, same split. The 0.5 probability threshold turns a probability
   into "predicted hit". Reported in `ml_hit.json`: `base_rate_train` 0.5126, `base_rate_test`
-  0.4391, `accuracy_test` 0.5981, `majority_accuracy_test` 0.5609 (the larger of the hit and
-  non-hit shares in the test films), `roc_auc_test` 0.6319, `brier_test` 0.2392. `calibration`
+  0.4391, `accuracy_test` 0.5959, `majority_accuracy_test` 0.5609 (the larger of the hit and
+  non-hit shares in the test films), `roc_auc_test` 0.6271, `brier_test` 0.2398. `calibration`
   has 10 equal-width probability bins (`CALIBRATION_BINS`; empty bins omitted, 10 are present):
   mean predicted probability, observed hit rate and `n`. `surprises` lists 10 films each
   (`SURPRISES_N`): predicted hit with `roi < 1` (`FLOP_ROI`), most confident first; and predicted
@@ -701,7 +701,7 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
   $173,202,515). `year` is fixed at 2010 and `n_companies` at the training median (2.0), and genre
   flags are set to the primary genre only (`meta.ml.predictor`). Dollars are stored as multiples
   of $10,000 (`PRED_MONEY_UNIT`). The three separate models can cross, so each cell is sorted so
-  that p10 <= median <= p90 (106 cells were re-ordered, `quantile_crossings_fixed`). The grid is
+  that p10 <= median <= p90 (133 cells were re-ordered, `quantile_crossings_fixed`). The grid is
   flat, ordered budget, genre, month, runtime, major studio, the last varying fastest
   (`index_order`).
 - **At runtime.** The browser does not run a model. View 13 turns the five selections into an
@@ -715,10 +715,10 @@ of `abs(exp(predicted - actual) - 1)`, so it is a share of the actual revenue.
 | `view06_month.json` | View 06 (above) | 2,529 | 20 KB |
 | `extension_films.json` | Views 07 and 08 (`genre` coded, as in view 01) | 1,532,583 | 2 MB |
 | `view09_studios.json` | View 09 | 2,767 | 20 KB |
-| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (3,717 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 497,542 | 600 KB |
-| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,384 | 50 KB |
-| `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,881 | 100 KB |
-| `ml_predictor.json` | Grid (above) | 271,847 | 300 KB |
+| `ml_revenue.json` | `metrics`, `misleading_points` (3,900 training films, columns `id, title, year, genre, actual, predicted`), `honest_points` (3,717 test films, same columns plus `predicted_leaky`, `predicted_baseline`), in dollars | 497,564 | 600 KB |
+| `ml_drivers.json` | `importance_honest`, `importance_leaky`, `partial_dependence` | 2,382 | 50 KB |
+| `ml_hit.json` | Classifier metrics, `calibration`, `surprises` | 3,909 | 100 KB |
+| `ml_predictor.json` | Grid (above) | 272,143 | 300 KB |
 
 `extension_films.json` is now 1,532,583 bytes (33,099 films), so its budget in `validate.py` was raised from 1 MB to 2 MB. The file grew because the vote refresh lifted the number of catalogue films with at least 50 votes from 19,974 to 33,099.
 
@@ -797,7 +797,7 @@ model is scored, so the marks differ between modes.
 |---|---|---|
 | Model | Leaky features | Honest features |
 | Films drawn | 3,900 training films (`misleading_points`) | 3,717 unseen test films, 2011 to 2026 (`honest_points`) |
-| Readout | R2 0.89 and typical miss 35% (`leaky_train`, 0.8886 and 0.347) | R2 0.42, budget-only R2 0.37 and typical miss 76% (`honest_test`, `baseline_test`, 0.4228, 0.3688 and 0.7577) |
+| Readout | R2 0.89 and typical miss 34% (`leaky_train`, 0.8913 and 0.3444) | R2 0.42, budget-only R2 0.37 and typical miss 76% (`honest_test`, `baseline_test`, 0.4183, 0.3688 and 0.7621) |
 | Tooltip | Actual and predicted | Plus the leaky and budget-only predictions for that film |
 | Annotation | Two lines: graded on training films with vote counts, and the honest R2 | None |
 
@@ -814,7 +814,7 @@ Annotation: outlines each family's bar at the leaky model's value and adds the `
 Tooltips per bar and per point; tables for both.
 
 **View 12: Hit or flop?** Data `ml_hit.json`, no toggle. Readout of `accuracy_test` and
-`majority_accuracy_test` (0.5981 and 0.5609, shown as 60% and 56%). The chart is a calibration plot:
+`majority_accuracy_test` (0.5959 and 0.5609, shown as 60% and 56%). The chart is a calibration plot:
 one dot per probability bin at (mean predicted, observed hit rate), both axes 0 to 100%, with a
 dashed diagonal. Dot area carries `n` (square-root scale, radius 3 to 11 px). Bins under 30
 films are hollow (`SMALL_BIN`). Beside it, two lists of 10 surprises, each with title, year,

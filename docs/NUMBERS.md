@@ -358,11 +358,11 @@ Data: `ml_revenue.json` (type `MlRevenueData`). Financial film set. Chart versio
 | Readout, honest | R² of a budget-only guess | `metrics.baseline_test.r2` | 0.37 |
 | Readout, honest | Typical miss | `metrics.honest_test.median_abs_pct_error` | 76% |
 | Readout, misleading | R² on films it trained on | `metrics.leaky_train.r2` | 0.89 |
-| Readout, misleading | Typical miss | `metrics.leaky_train.median_abs_pct_error` | 35% |
+| Readout, misleading | Typical miss | `metrics.leaky_train.median_abs_pct_error` | 34% |
 | Step 2 annotation (misleading) | Second line: honest R² | `metrics.honest_test.r2` | Graded on its own training films, with vote counts; Unseen films, no vote counts: R² 0.42 |
 | Axis, both axes (shared by both versions) | Log domain from the smallest to the largest positive actual or predicted revenue in either set, ticks at powers of ten | `misleading_points` and `honest_points` (`actual`, `predicted`) | $1.3K to $9B; ticks $10K, $100K, $1M, $10M, $100M, $1B |
-| Tooltip (both versions) | Title, year, genre, actual and predicted revenue | `title`, `year`, `genre`, `actual`, `predicted` | e.g. Sin City: A Dame to Kill For (2014), Crime: Actual $52.2M, predicted $48.5M (honest); Four Rooms (1995), Crime: Actual $8.9M, predicted $22.1M (misleading) |
-| Tooltip (honest only) | What the vote-count model and the budget-only model guessed | `predicted_leaky`, `predicted_baseline` | e.g. With vote counts: $165.1M. Budget only: $133.2M |
+| Tooltip (both versions) | Title, year, genre, actual and predicted revenue | `title`, `year`, `genre`, `actual`, `predicted` | e.g. Sin City: A Dame to Kill For (2014), Crime: Actual $52.2M, predicted $69.3M (honest); Four Rooms (1995), Crime: Actual $8.9M, predicted $18.7M (misleading) |
+| Tooltip (honest only) | What the vote-count model and the budget-only model guessed | `predicted_leaky`, `predicted_baseline` | e.g. With vote counts: $142.6M. Budget only: $133.2M |
 | Table (hidden) | Film, year, genre, actual, predicted for the version shown | `misleading_points` or `honest_points` | 3,900 rows (misleading) or 3,717 rows (honest) |
 
 In the file but not shown on the site: `metrics.leaky_test` (R² 0.58), `honest_train` (R² 0.78), the `mae_log` values, and the leaky and baseline R² of the training sets.
@@ -377,16 +377,16 @@ Data: `ml_drivers.json` (type `MlDriversData`). One version only; step 2 and the
 | Caption | Score of the year fact | `importance_honest` where `family` is year, `mean` | Year scores 0.00 |
 | Bar labels | Mean score drop of each fact in the honest model, 2 decimals | `importance_honest.mean` | Budget 0.66, Studios 0.05, Runtime 0.05, Genre 0.02, Release year 0.00, Release month -0.00 |
 | Bar whisker | One standard deviation either side of the mean | `importance_honest.std` | Budget 0.020 (tooltip) |
-| Outlines (annotated) | Same measure for the vote-count model | `importance_leaky.mean` | Vote counts 0.470, Budget 0.257, Runtime 0.051, Genre 0.033, Studios 0.019, Release month 0.004, Release year 0.000 |
-| Axis, bars, x | Drop in R² when shuffled, from 0 to the longest bar plus its whisker | max of `importance_honest.mean + std` and `importance_leaky.mean` | 0.0 to 0.7 (ticks 0.0, 0.2, 0.4, 0.6; axis ends at 0.6759) |
+| Outlines (annotated) | Same measure for the vote-count model | `importance_leaky.mean` | Vote counts 0.472, Budget 0.252, Runtime 0.056, Genre 0.034, Studios 0.020, Release month 0.003, Release year 0.000 |
+| Axis, bars, x | Drop in R² when shuffled, from 0 to the longest bar plus its whisker | max of `importance_honest.mean + std` and `importance_leaky.mean` | 0.0 to 0.7 (ticks 0.0, 0.2, 0.4, 0.6; axis ends at 0.6776) |
 | Axis, panels, y (shared) | Average predicted revenue, from zero, niced | max of the four `partial_dependence.*.y` | $0 to $400M; ticks $0, $100M, $200M, $300M, $400M (drawn on the first panel only) |
 | Axis, budget panel, x | Log axis, powers of ten inside the range | `partial_dependence.budget.x` | $1M, $10M, $100M (range $664.8K to $231.9M) |
 | Axis, month panel, x | Month number | `partial_dependence.month.x` | 1 to 12 (ticks 2, 4, 6, 8, 10, 12) |
 | Axis, runtime panel, x | Minutes | `partial_dependence.runtime.x` | 80 to 170 (ticks 80, 100, 120, 140, 160) |
 | Axis, genre panel, x | Genres, first three letters (every other one on a phone) | `partial_dependence.genre.x` | Dra, Com, Thr, Act, Rom, Adv, Cri, Sci, Oth |
 | Panel points | Points per curve | `partial_dependence.*.x` | budget 30, month 12, runtime 25, genre 9 (the year curve, 25 points, is not drawn) |
-| Tooltip, bar | Fact, score drop, standard deviation, and in annotated steps the vote-count model's drop | `importance_honest.mean`, `std`; `importance_leaky.mean` | e.g. Budget: score drops by 0.656 (give or take 0.020); Vote-count model: 0.257 |
-| Tooltip, panel point | Panel, x value, predicted revenue | `partial_dependence.*` | e.g. Budget (log scale) $664.8K: model predicts $8.7M on average |
+| Tooltip, bar | Fact, score drop, standard deviation, and in annotated steps the vote-count model's drop | `importance_honest.mean`, `std`; `importance_leaky.mean` | e.g. Budget: score drops by 0.658 (give or take 0.020); Vote-count model: 0.252 |
+| Tooltip, panel point | Panel, x value, predicted revenue | `partial_dependence.*` | e.g. Budget (log scale) $664.8K: model predicts $7.8M on average |
 | Table (hidden), facts | Fact, score drop honest, score drop vote-count model (3 decimals) | `importance_honest`, `importance_leaky` | 7 rows (below) |
 | Table (hidden), curves | Fact, value, average predicted revenue | `partial_dependence` (budget, month, runtime, genre) | 76 rows (30 + 12 + 25 + 9) |
 
@@ -394,22 +394,22 @@ Facts table (honest, vote-count model; a fact one model lacks shows 0.000; hones
 
 | Fact | Honest | Vote-count model |
 |---|---|---|
-| Budget | 0.656 | 0.257 |
-| Studios | 0.051 | 0.019 |
-| Runtime | 0.046 | 0.051 |
-| Genre | 0.015 | 0.033 |
+| Budget | 0.658 | 0.252 |
+| Studios | 0.050 | 0.020 |
+| Runtime | 0.046 | 0.056 |
+| Genre | 0.018 | 0.034 |
 | Release year | 0.000 | 0.000 |
-| Release month | -0.002 | 0.004 |
-| Vote counts | 0.000 | 0.470 |
+| Release month | -0.002 | 0.003 |
+| Vote counts | 0.000 | 0.472 |
 
 Panel curves (`partial_dependence`, values shown by the tooltip and table):
 
 | Panel | x values | Average predicted revenue (y) |
 |---|---|---|
-| Budget | 30 values from $664.8K to $231.9M | $8.7M to $377.8M (first $8.7M, last $377.8M) |
-| Release month | 1 to 12 | $36.6M, $45M, $46.5M, $47M, $53M, $54.8M, $58.2M, $48M, $39.9M, $42.8M, $52.5M, $58.1M |
-| Runtime | 80, 83.7, 87.5 ... 170 (25 values, step 3.75; the table prints whole numbers) | $34.3M at 80 to $81.3M at 170; peak $88.4M at 151.2 |
-| Genre | Drama, Comedy, Thriller, Action, Romance, Adventure, Crime, Science Fiction, Other | $40.3M, $49.7M, $54.6M, $43.1M, $50.4M, $48.4M, $41.4M, $37.7M, $50.3M |
+| Budget | 30 values from $664.8K to $231.9M | $7.8M to $400M (first $7.8M, last $400M) |
+| Release month | 1 to 12 | $37.1M, $43.9M, $46.8M, $46.8M, $52.8M, $55.1M, $59.5M, $48.7M, $39.9M, $42.4M, $52.9M, $57.5M |
+| Runtime | 80, 83.7, 87.5 ... 170 (25 values, step 3.75; the table prints whole numbers) | $34.6M at 80 to $80.8M at 170; peak $88.6M at 151.2 |
+| Genre | Drama, Comedy, Thriller, Action, Romance, Adventure, Crime, Science Fiction, Other | $40.4M, $47.9M, $55.2M, $43.8M, $49.9M, $48.6M, $40M, $39.1M, $50.9M |
 
 ## View 12: Can a model call a hit before it opens?
 
@@ -422,8 +422,8 @@ Data: `ml_hit.json` (type `MlHitData`). One version only. The step texts contain
 | Readout | Model accuracy | `accuracy_test` | 60% |
 | Readout | Accuracy of always guessing the common outcome | `majority_accuracy_test` | 56% |
 | Axis, both | Fixed 0 to 100%, 5 ticks | fixed domain 0 to 1 in the view | 0%, 20%, 40%, 60%, 80%, 100% |
-| Dot size and hollow dots | Area scales with film count; groups below 30 films are hollow | `calibration.n`; the threshold 30 is a constant `SMALL_BIN` in `View12Hits.tsx` | Hollow: the 0% to 10% group (16 films) |
-| Tooltip | Odds range, share that were hits, average prediction, film count | `calibration` fields | e.g. Odds 20% to 30%: 35% were hits (average prediction 26%). 491 films. |
+| Dot size and hollow dots | Area scales with film count; groups below 30 films are hollow | `calibration.n`; the threshold 30 is a constant `SMALL_BIN` in `View12Hits.tsx` | Hollow: the 0% to 10% group (12 films) |
+| Tooltip | Odds range, share that were hits, average prediction, film count | `calibration` fields | e.g. Odds 20% to 30%: 35% were hits (average prediction 25%). 468 films. |
 | Lists: films it was most sure about and most wrong about | Film, year, odds and return, 10 each | `surprises.*` | see the two lists below |
 | Table (hidden) | Odds from and to, average predicted, share that were hits, films | `calibration` | 10 rows (below) |
 
@@ -431,48 +431,48 @@ Calibration groups (`bin_lo` to `bin_hi`, `mean_predicted`, `observed_rate`, `n`
 
 | Odds | Average predicted | Share that were hits | Films |
 |---|---|---|---|
-| 0% to 10% | 0.09 | 0.19 | 16 |
-| 10% to 20% | 0.16 | 0.23 | 167 |
-| 20% to 30% | 0.26 | 0.35 | 491 |
-| 30% to 40% | 0.35 | 0.32 | 670 |
-| 40% to 50% | 0.45 | 0.42 | 675 |
-| 50% to 60% | 0.55 | 0.46 | 711 |
-| 60% to 70% | 0.65 | 0.54 | 504 |
-| 70% to 80% | 0.75 | 0.60 | 292 |
-| 80% to 90% | 0.84 | 0.76 | 147 |
-| 90% to 100% | 0.92 | 0.71 | 44 |
+| 0% to 10% | 0.08 | 0.17 | 12 |
+| 10% to 20% | 0.16 | 0.21 | 173 |
+| 20% to 30% | 0.25 | 0.35 | 468 |
+| 30% to 40% | 0.35 | 0.37 | 701 |
+| 40% to 50% | 0.45 | 0.40 | 697 |
+| 50% to 60% | 0.55 | 0.45 | 726 |
+| 60% to 70% | 0.65 | 0.57 | 486 |
+| 70% to 80% | 0.75 | 0.61 | 309 |
+| 80% to 90% | 0.85 | 0.73 | 119 |
+| 90% to 100% | 0.93 | 0.65 | 26 |
 
 Called a hit, flopped (`surprises.predicted_hit_but_flopped`: `title`, `year`, `prob_hit`, `roi`):
 
 | Film | Odds | Earned |
 |---|---|---|
-| Stitches (2012) | 93% | 1.0x its budget |
-| BuyBust (2018) | 92% | 0.1x |
+| Shithouse (2020) | 94% | 0.2x its budget |
 | The Glassworker (2024) | 92% | 0.9x |
-| Shithouse (2020) | 92% | 0.2x |
-| The Crucifix: Blood of the Exorcist (2025) | 92% | 0.8x |
-| Santosh (2024) | 91% | 0.4x |
-| Megalodon (2018) | 91% | 0.0x |
-| Lancaster Skies (2019) | 91% | 0.8x |
-| The Canyons (2013) | 90% | 0.2x |
-| The Matrix Resurrections (2021) | 90% | 0.8x |
+| Stitches (2012) | 92% | 1.0x |
+| Mars Needs Moms (2011) | 90% | 0.3x |
+| Tanu Weds Manu (2011) | 90% | 0.6x |
+| Chapiteau-Show (2011) | 90% | 0.2x |
+| The Canyons (2013) | 89% | 0.2x |
+| The Crucifix: Blood of the Exorcist (2025) | 89% | 0.8x |
+| Ramayana: Rise of a Legend (2026) | 88% | 0.7x |
+| Santosh (2024) | 87% | 0.4x |
 
 Called a flop, was a hit (`surprises.predicted_flop_but_hit`):
 
 | Film | Odds | Earned |
 |---|---|---|
-| Kick (2014) | 7% | 2.5x its budget |
-| #Alive (2020) | 8% | 2.1x |
-| A Walk in the Woods (2015) | 10% | 4.5x |
-| Escape (2024) | 12% | 2.0x |
-| The Guard (2011) | 12% | 3.3x |
-| Safety Not Guaranteed (2012) | 12% | 5.3x |
-| The Perks of Being a Wallflower (2012) | 13% | 2.6x |
-| The Wave (2015) | 13% | 2.2x |
-| Sonic the Hedgehog (2020) | 14% | 3.8x |
-| RRR (2022) | 14% | 2.4x |
+| Kick (2014) | 6% | 2.5x its budget |
+| Sisu (2022) | 10% | 2.2x |
+| #Alive (2020) | 12% | 2.1x |
+| A Walk in the Woods (2015) | 14% | 4.5x |
+| Hostage: Missing Celebrity (2021) | 14% | 2.1x |
+| Grandma (2015) | 15% | 11.8x |
+| Three Billboards Outside Ebbing, Missouri (2017) | 16% | 10.8x |
+| Lady Bird (2017) | 16% | 7.9x |
+| The Words (2012) | 16% | 2.2x |
+| Sonic the Hedgehog (2020) | 16% | 3.8x |
 
-In the file but not shown on the site: `train_count` (3,900), `base_rate_train` (0.5126), `roc_auc_test` (0.6319), `brier_test` (0.2392).
+In the file but not shown on the site: `train_count` (3,900), `base_rate_train` (0.5126), `roc_auc_test` (0.6271), `brier_test` (0.2398).
 
 ## View 13: Try a film
 
@@ -487,32 +487,32 @@ Data: `ml_predictor.json` (type `MlPredictorData`). One version only; an interac
 | Control: Release month | Default and choices | `axes.month`, default index = middle of the axis | June; 12 choices, January to December |
 | Control: Runtime | Default and choices | `axes.runtime`, default index = middle of the axis | 120 min; 5 choices: 90, 105, 120, 135, 150 min |
 | Control: Major studio | Default and choices | `axes.major_studio`, default is the first | No; choices No, Yes |
-| Readout at defaults | Middle guess | `median` × `money_unit` | Middle guess: $7.5M |
-| Readout at defaults | Low to high guess | `p10`, `p90` × `money_unit` | Range: $1.3M to $90.9M |
-| Readout at defaults | Chance of a hit | `hit_prob` | Chance of being a hit: 30% |
-| Step 2 note at defaults | High guess as a multiple of the low guess | `p90 / p10`, 0 decimals | The high guess is 71x the low guess. |
+| Readout at defaults | Middle guess | `median` × `money_unit` | Middle guess: $7M |
+| Readout at defaults | Low to high guess | `p10`, `p90` × `money_unit` | Range: $1.6M to $91.7M |
+| Readout at defaults | Chance of a hit | `hit_prob` | Chance of being a hit: 36% |
+| Step 2 note at defaults | High guess as a multiple of the low guess | `p90 / p10`, 0 decimals | The high guess is 59x the low guess. |
 | Chart label | The chosen budget, on a dashed line through every row | `axes.budget[selection]` | Budget $14.5M |
-| Axis, x | Log domain: smallest of the positive low guesses and all budgets to the largest high guess or budget | `p10`, `p90`, `axes.budget` | $40K to $1.3B; ticks $100K, $1M, $10M, $100M, $1B |
+| Axis, x | Log domain: smallest of the positive low guesses and all budgets to the largest high guess or budget | `p10`, `p90`, `axes.budget` | $30K to $1.3B; ticks $100K, $1M, $10M, $100M, $1B |
 | Axis, y | One row per budget, largest on top | `axes.budget` | $173.2M down to $1.8M (12 rows) |
-| Tooltip | Budget row: middle guess and range for the film chosen at that budget | `p10`, `median`, `p90` | e.g. Budget $14.5M: middle $7.5M, range $1.3M to $90.9M (at the defaults) |
+| Tooltip | Budget row: middle guess and range for the film chosen at that budget | `p10`, `median`, `p90` | e.g. Budget $14.5M: middle $7M, range $1.6M to $91.7M (at the defaults) |
 | Table (hidden) | Budget, low, middle, high guess, chance of a hit, for the film chosen above (same film at each budget) | cells at the chosen genre, month, runtime, studio | 12 rows (below, at the defaults) |
 
 The table at the default inputs (Drama, June, 120 min, no major studio). The "Note" column is the step 2 spread text for that row's film, shown only for the highlighted row:
 
 | Budget | Low | Middle | High | Chance of a hit | Note |
 |---|---|---|---|---|---|
-| $1.8M | $620K | $4.5M | $27.9M | 62% | 45x |
-| $2.8M | $760K | $7.2M | $37.7M | 74% | 50x |
-| $4.2M | $1.7M | $7.3M | $35.2M | 64% | 21x |
-| $6.4M | $3M | $7.4M | $54.5M | 43% | 18x |
-| $9.6M | $2.4M | $9.1M | $53.2M | 29% | 23x |
-| $14.5M | $1.3M | $7.5M | $90.9M | 30% | 71x |
-| $22M | $2.4M | $16.3M | $115.3M | 34% | 48x |
-| $33.2M | $8.6M | $44.8M | $189.8M | 31% | 22x |
-| $50.2M | $19.7M | $78M | $232.4M | 35% | 12x |
-| $75.8M | $25.1M | $113.7M | $294.4M | 34% | 12x |
-| $114.6M | $50.4M | $222.9M | $425.1M | 44% | 8x |
-| $173.2M | $99.1M | $269.8M | $506.4M | 30% | 5x |
+| $1.8M | $820K | $4.4M | $22.6M | 49% | 28x |
+| $2.8M | $1M | $7.5M | $38.8M | 65% | 39x |
+| $4.2M | $1.7M | $7.1M | $31.4M | 59% | 19x |
+| $6.4M | $3.3M | $6.1M | $51.4M | 40% | 16x |
+| $9.6M | $3M | $8.4M | $51.3M | 35% | 17x |
+| $14.5M | $1.6M | $7M | $91.7M | 36% | 59x |
+| $22M | $2.9M | $14.6M | $113.3M | 37% | 39x |
+| $33.2M | $9.3M | $35.2M | $207.8M | 37% | 22x |
+| $50.2M | $22.6M | $75.1M | $255.4M | 35% | 11x |
+| $75.8M | $23.7M | $113.1M | $333.8M | 41% | 14x |
+| $114.6M | $53.9M | $188.9M | $441.8M | 54% | 8x |
+| $173.2M | $119.8M | $270.5M | $498M | 30% | 4x |
 
 The values change with the controls; every one is read from the same grid with `predictorIndex` (order `budget`, `genre`, `month`, `runtime`, `major_studio`). In the file but not shown on the site: `fixed.n_companies` (2).
 
