@@ -36,8 +36,39 @@ import sys
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
+from importlib import metadata
 from pathlib import Path
 
+
+def check_pinned_versions() -> None:
+    """Stop unless the installed libraries match requirements.txt exactly.
+
+    The models are seeded, so a rebuild is identical only on the same library versions:
+    scikit-learn 1.3 and 1.9 give different model numbers from the same films. Running
+    with another Python (for example a system or Anaconda one instead of .venv) used to
+    pass silently and write different model files.
+    """
+    wrong = []
+    for line in (Path(__file__).parent / "requirements.txt").read_text().splitlines():
+        name, _, pinned = line.strip().partition("==")
+        if not pinned:
+            continue
+        try:
+            installed = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            installed = "not installed"
+        if installed != pinned:
+            wrong.append(f"{name} {installed} (requirements.txt pins {pinned})")
+    if wrong:
+        sys.exit(
+            f"Wrong library versions for {sys.executable}:\n  " + "\n  ".join(wrong)
+            + "\nRun with the project's .venv (see data/README.md, Setup)."
+        )
+
+
+check_pinned_versions()
+
+# Imported after the version check on purpose, so a wrong install stops with a clear message.
 import numpy as np
 import pandas as pd
 

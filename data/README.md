@@ -19,6 +19,10 @@ source .venv/bin/activate
 pip install -r data/requirements.txt
 ```
 
+Run the scripts with this `.venv`. `build.py` stops at the start if an installed library differs
+from the version pinned in `requirements.txt`, because other scikit-learn versions give different
+model numbers from the same films.
+
 ## Inputs (not committed)
 
 | File | Source | How it gets there |
