@@ -26,18 +26,23 @@ checked in the browser at desktop and 375px; all figures re-exported. Not commit
   rule. The honest caption and the Methods rules quote it from the data (TEAM REVIEW).
 - Data dictionary: new section in `data/README.md` with the source columns, derived
   fields and every output file's fields, types and units.
-
-### Found, not fixed
-
-- `build.py` is not reproducible for the model files: two runs on the same inputs gave
-  different `ml_*.json` numbers (accuracy, calibration). The committed model files and
-  `meta.json`'s `ml` section were kept as they were. Likely an unseeded random step in
-  `ml.py`; worth a look before the next rebuild.
+- Model files rebuilt with the right libraries. The models were never random: the same
+  run gives the same numbers on any hash seed or thread count. The committed `ml_*.json`
+  had been built with a system (Anaconda) Python, scikit-learn 1.3.2, not the project's
+  `.venv` (1.9.1), and the two versions give slightly different models. `build.py` now
+  stops before importing anything if an installed library differs from
+  `requirements.txt`, which now also pins numpy. Rebuilt with `.venv`: only the four model
+  files and `meta.json` changed. Honest test R2 0.4228 to 0.4183, leaky test 0.5801 to
+  0.5759, budget-only unchanged at 0.3688; hit accuracy 59.8% to 59.6% (still shown as 60%
+  against 56%); different calibration bins, surprise films and predictor cells. Visible on
+  the site: view 10's misleading typical miss 35% to 34%, new surprise films in view 12, and
+  view 13's default film ($7M middle guess, was $7.5M; hit odds 36%, was 30%).
+  METHODS.md and NUMBERS.md updated; view 10 to 13 figures re-exported.
 
 ### Next step
 
 1. Team: review the new view 02 caption sentence (TEAM REVIEW in `copy.ts`).
-2. Find and seed the random step in `ml.py`.
+2. Always run `build.py` with `.venv/bin/python`; it now refuses other installs.
 3. Session 14's items still stand.
 
 ---
