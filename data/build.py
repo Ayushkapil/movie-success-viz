@@ -78,7 +78,9 @@ SOURCE_SWITCH_YEAR = 2017
 SOURCE_KAGGLE = "kaggle"
 SOURCE_TMDB = "tmdb_api"
 
-RATING_BIN_WIDTH = 0.5
+# View 02 bin width: the Freedman-Diaconis width, rounded up to a multiple of this step so
+# bin edges stay readable (6.3 to 6.4, not 6.31 to 6.38).
+RATING_BIN_STEP = 0.1
 RATING_BAND = (5.5, 7.5)
 
 GENRE_TOP_N = 8
@@ -532,17 +534,29 @@ def build_view01(fin: pd.DataFrame) -> dict:
 def build_view02(catalogue: pd.DataFrame) -> dict:
     rated = catalogue[catalogue["vote_count"] >= MIN_VOTE_COUNT]
     ratings = rated["vote_average"].to_numpy(dtype=float)
-    edges = np.arange(0, 10 + RATING_BIN_WIDTH, RATING_BIN_WIDTH)
-    # np.histogram bins are [a, b) except the last, which is [9.5, 10].
-    counts, _ = np.histogram(ratings, bins=edges)
+    # Freedman-Diaconis: 2 * IQR * n^(-1/3), robust to the long low tail.
+    q25, q75 = np.percentile(ratings, [25, 75])
+    freedman_diaconis = 2 * (q75 - q25) * len(ratings) ** (-1 / 3)
+    steps = max(1, int(np.ceil(freedman_diaconis / RATING_BIN_STEP - 1e-9)))
+    width = round(steps * RATING_BIN_STEP, 2)
+    # Bin in tenths so the edges are exact integers: 6.2 must not fall below a 6.2000001 edge.
+    tenths = np.round(ratings * 10, 6)
+    tenth_edges = np.arange(0, 100 + 1, round(width * 10))
+    assert tenth_edges[-1] == 100, "the rating bin width must divide 10"
+    # np.histogram bins are [a, b) except the last, which is closed: [10 - width, 10].
+    counts, _ = np.histogram(tenths, bins=tenth_edges)
     low, high = RATING_BAND
     in_band = int(((ratings >= low) & (ratings <= high)).sum())
     return {
         "count": len(rated),
         "min_vote_count": MIN_VOTE_COUNT,
-        "bin_width": RATING_BIN_WIDTH,
-        "bin_edges": [round(float(edge), 2) for edge in edges],
+        "bin_width": width,
+        "bin_edges": [round(float(edge) / 10, 2) for edge in tenth_edges],
         "counts": [int(count) for count in counts],
+        "bin_rule": {
+            "freedman_diaconis": round(float(freedman_diaconis), 3),
+            "step": RATING_BIN_STEP,
+        },
         "stats": {
             "mean": round(float(ratings.mean()), 2),
             "median": round(float(np.median(ratings)), 2),
@@ -764,7 +778,7 @@ def main() -> None:
             "min_vote_count": MIN_VOTE_COUNT,
             "year_min": YEAR_MIN,
             "year_max": YEAR_MAX,
-            "rating_bin_width": RATING_BIN_WIDTH,
+            "rating_bin_width": view02["bin_width"],
             "rating_band": list(RATING_BAND),
             "genre_top_n": GENRE_TOP_N,
             "genre_min_films_per_year": GENRE_MIN_FILMS_PER_YEAR,
@@ -787,6 +801,10 @@ def main() -> None:
             "each of them. A film with several genres outside the top "
             f"{GENRE_TOP_N} counts once in Other. share_of_year is a genre's share of "
             "all genre tags that year, so shares in a year sum to 1.",
+            "rating_bins": "View 02 bin width is the Freedman-Diaconis width "
+            f"(2 * IQR * n^(-1/3)) rounded up to a multiple of {RATING_BIN_STEP}, so edges "
+            "stay readable. Freedman-Diaconis uses the interquartile range, so the long tail "
+            "of low ratings does not widen the bins.",
             "inflation": "adjusted = nominal * (CPI base year / CPI release year), "
             "applied to budget and revenue.",
             "recent_revenue": "Revenue is what TMDB lists on the day the data was "

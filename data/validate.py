@@ -240,6 +240,13 @@ def main() -> None:
     assert sum(v2["counts"]) == v2["count"], "histogram counts do not sum to count"
     assert v2["bin_edges"][0] == 0 and v2["bin_edges"][-1] == 10
     assert v2["min_vote_count"] == thresholds["min_vote_count"]
+    rule = v2["bin_rule"]
+    assert v2["bin_width"] == thresholds["rating_bin_width"]
+    assert v2["bin_width"] >= rule["freedman_diaconis"] > v2["bin_width"] - rule["step"] - 1e-9, (
+        "rating bin width is not Freedman-Diaconis rounded up to the step"
+    )
+    widths = {round(b - a, 6) for a, b in zip(v2["bin_edges"], v2["bin_edges"][1:])}
+    assert widths == {v2["bin_width"]}, "rating bins are not all the same width"
     assert v2["count"] == meta["vote_count_survivors"]["catalogue"][str(v2["min_vote_count"])]
     stats = v2["stats"]
     assert stats["p5"] <= stats["median"] <= stats["p95"]

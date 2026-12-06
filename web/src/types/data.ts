@@ -70,6 +70,12 @@ export interface View02Stats {
   share_in_band: number
 }
 
+/** How the bin width was chosen: Freedman-Diaconis, rounded up to a multiple of `step`. */
+export interface View02BinRule {
+  freedman_diaconis: number
+  step: number
+}
+
 export interface View02Data {
   count: number
   min_vote_count: number
@@ -77,6 +83,7 @@ export interface View02Data {
   /** One more edge than counts. */
   bin_edges: number[]
   counts: number[]
+  bin_rule: View02BinRule
   stats: View02Stats
 }
 
@@ -469,6 +476,7 @@ export interface Meta {
     inflation: string
     recent_revenue: string
     lifetime_gross: string
+    rating_bins: string
   }
   cpi: {
     series: string

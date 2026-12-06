@@ -212,7 +212,8 @@ export const copy = {
       loaded: (d: View02Data) => `${number(d.count)} films in ${number(d.counts.length)} bins`,
       caption: (d: View02Data, mode: Mode) =>
         mode === 'honest'
-          ? `Zero baseline, full 0 to 10 range. Only films with at least ${number(d.min_vote_count)} votes, so a rating from a handful of voters cannot put a film at either end.`
+          ? // TEAM REVIEW: last sentence (bin width rule) added in session 15.
+            `Zero baseline, full 0 to 10 range. Only films with at least ${number(d.min_vote_count)} votes, so a rating from a handful of voters cannot put a film at either end. Bins are ${decimal(d.bin_width, 1)} wide: the Freedman-Diaconis width for these ratings (${decimal(d.bin_rule.freedman_diaconis, 2)}), rounded up to a whole step of ${decimal(d.bin_rule.step, 1)}.`
           : 'Truncated y axis that starts above zero, and an x axis zoomed in to the middle of the scale.',
       table: 'Number of films in each rating bin',
       xLabel: 'Average rating (0 to 10)',
@@ -917,6 +918,7 @@ export const copy = {
       `Ratings use films with at least ${number(m.thresholds.min_vote_count)} votes, so a rating from a handful of voters cannot put a film at either end of the scale. ${percent(
         (m.vote_count_survivors.catalogue[String(m.thresholds.min_vote_count)] ?? 0) / m.film_sets.catalogue.films,
       )} of catalogue films meet it.`,
+      m.rules.rating_bins,
     ],
     extensionTitle: 'Beyond the proposal: views 06 to 09',
     extensionRules: (m: Meta): string[] => [

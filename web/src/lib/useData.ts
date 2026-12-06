@@ -128,7 +128,7 @@ export const SOURCES: { [K in keyof DataMap]: Source<K> } = {
   view01: { file: 'view01_scatter.json', decode: decodeView01 },
   view02: {
     file: 'view02_ratings.json',
-    decode: decodeAs<'view02'>(['count', 'min_vote_count', 'bin_width', 'bin_edges', 'counts', 'stats'], 'view02'),
+    decode: decodeAs<'view02'>(['count', 'min_vote_count', 'bin_width', 'bin_edges', 'counts', 'bin_rule', 'stats'], 'view02'),
   },
   view03: {
     file: 'view03_genres.json',

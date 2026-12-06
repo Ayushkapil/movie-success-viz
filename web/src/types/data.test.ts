@@ -117,6 +117,7 @@ const view02: Schema<View02Data> = {
   bin_width: N,
   bin_edges: nums,
   counts: nums,
+  bin_rule: { freedman_diaconis: N, step: N },
   stats: {
     mean: N,
     median: N,
@@ -317,6 +318,7 @@ const meta: Schema<Meta> = {
     inflation: S,
     recent_revenue: S,
     lifetime_gross: S,
+    rating_bins: S,
   },
   cpi: {
     series: S,
