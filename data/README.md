@@ -161,7 +161,7 @@ genres are not in question. Only add an entry after a team decision, logged in `
 | File | Shape | Budget |
 |---|---|---|
 | `view01_scatter.json` | `count`, `downsampled`, `stats`, `films` as columns (one array per field) | < 500 KB |
-| `view02_ratings.json` | `bin_edges`, `counts` (0.5 wide bins), `stats` | < 20 KB |
+| `view02_ratings.json` | `bin_width`, `bin_edges`, `counts`, `bin_rule`, `stats`; bin width from the Freedman-Diaconis rule (see the data dictionary) | < 20 KB |
 | `view03_genres.json` | `genres`, year range, `films_per_year`, long `rows` of year, genre, count, share_of_year | < 200 KB |
 | `view04_ranking.json` | `top_n`, `cpi_base_year`, `films` as row objects (union of both top 25 lists) | < 20 KB |
 | `view05_films.json` | `count`, `films` as columns | < 1 MB |
@@ -174,6 +174,101 @@ loader turns the columns back into row objects. `view01_scatter.json` and
 `codes.genre`, which the loader maps back; without that, view 01 measured 562 KB. View 01
 now sits at about 496 KB, close to its budget.
 
+## Data dictionary
+
+What each field in `web/public/data/` means, its type, and its unit. The exact contract the
+site checks at load time is `web/src/types/data.ts` (with the schema test in
+`web/src/types/data.test.ts`); `meta.json` carries the thresholds, rules and step log, so
+this section does not repeat their values.
+
+### Source columns kept from the inputs
+
+| Column | Meaning | Type, unit |
+|---|---|---|
+| `id` | TMDB film id, unique after the duplicates step | integer |
+| `title` | Title as TMDB lists it | text |
+| `release_date` | First release date; the pipeline keeps only its `year` | date, then integer year |
+| `budget` | Production budget as reported to TMDB | integer, US$ of the release year (nominal) |
+| `revenue` | Worldwide box office as reported to TMDB | integer, US$ nominal |
+| `runtime` | Running time | minutes |
+| `genres` | Every genre TMDB lists, in TMDB's order | list of names |
+| `vote_average` | Mean TMDB user rating, refreshed from the API (see above) | 0 to 10, one decimal |
+| `vote_count` | Number of TMDB user votes behind `vote_average` | integer |
+| `production_companies` | Companies credited on the film (views 09 and the models) | list of names |
+
+### Fields the pipeline derives
+
+| Field | Meaning | Type, unit |
+|---|---|---|
+| `year` | Release year | integer |
+| `genre` | Primary genre: the first genre TMDB lists. Stored as a name, or in views 01 and the extension file as an index into `codes.genre` | text or integer code |
+| `budget_adj`, `revenue_adj` | `budget` and `revenue` in dollars of the CPI base year (`cpi.base_year` in `meta.json`), using BLS CPI-U | integer, US$ of the base year |
+| `profit` | `revenue - budget` | integer, US$ nominal |
+| `roi` | `revenue / budget`; 1 means break-even, 2 means twice the budget back | ratio, 3 decimals |
+| `share_of_year` | Films tagged with a genre in a year, over all genre tags that year (a film counts once in each of its genres) | share, 0 to 1 |
+
+### `view01_scatter.json` (view 01, financial set)
+
+| Field | Meaning |
+|---|---|
+| `count` | Films drawn |
+| `downsampled` | Whether films were thinned to fit the size budget (false: every film is drawn) |
+| `cpi_base_year` | Base year of the `_adj` columns |
+| `stats.pearson_r_*`, `stats.r_squared_*` | Pearson r and r² of revenue on budget: `nominal` and `adjusted` dollars, each on linear axes or as `loglog` (base 10 logs of both) |
+| `stats.films_lost_money`, `stats.share_lost_money` | Films with revenue below budget, as a count and a share |
+| `films` | Columns `id`, `title`, `year`, `budget`, `revenue`, `budget_adj`, `revenue_adj`, `genre` (coded) |
+| `codes.genre` | Sorted genre names that the `genre` codes point into |
+
+### `view02_ratings.json` (view 02, catalogue films with enough votes)
+
+| Field | Meaning |
+|---|---|
+| `count` | Films in the histogram |
+| `min_vote_count` | Vote floor a film must meet to be counted |
+| `bin_width` | Width of every bin, in rating points |
+| `bin_edges` | Bin edges from 0 to 10; one more edge than `counts`. A bin holds ratings from its lower edge up to, not including, its upper edge (the last bin includes 10) |
+| `counts` | Films in each bin |
+| `bin_rule.freedman_diaconis` | Freedman-Diaconis width for these ratings, 2 x IQR x n^(-1/3), in rating points |
+| `bin_rule.step` | Step the width is rounded up to, so edges stay readable |
+| `stats.mean`, `stats.median`, `stats.p5`, `stats.p95` | Rating mean, median and 5th and 95th percentiles |
+| `stats.band_low`, `stats.band_high` | The rating band the honest view shades |
+| `stats.films_in_band`, `stats.share_in_band` | Films inside that band, as a count and a share |
+
+### `view03_genres.json` (view 03, catalogue)
+
+| Field | Meaning |
+|---|---|
+| `genres` | Top genres by film count, then `Other`. This order sets the color slots in every view |
+| `year_first`, `year_last` | Years drawn |
+| `films_per_year[]` | `year`, `films`: catalogue films released that year |
+| `rows[]` | `year`, `genre`, `count` (films tagged with the genre), `share_of_year` |
+
+### `view04_ranking.json` (view 04, financial set)
+
+| Field | Meaning |
+|---|---|
+| `top_n` | Length of each ranking |
+| `cpi_base_year` | Base year of `revenue_adj` |
+| `films[]` | `id`, `title`, `year`, `revenue`, `revenue_adj`, `rank_nominal`, `rank_adjusted` (1 = highest; a film in only one top list has a rank past `top_n` in the other) |
+
+### `view05_films.json` (view 05, financial set)
+
+`count`, then `films` as columns: `id`, `title`, `year`, `genre`, `budget`, `revenue`,
+`revenue_adj`, `profit`, `roi`, `vote_average`, `vote_count`. The page scores success from
+these columns in the browser, so the file holds no success score of its own.
+
+### Extension and model files
+
+| File | Fields |
+|---|---|
+| `view06_month.json` | `slope`, `intercept`, `r2`: least squares of ln(`revenue_adj`) on ln(`budget_adj`). `months[]`: `month` (1 to 12), `count`, `revenue_sum`, `revenue_adj_sum`, `median_revenue_adj`, `share_profitable`, and `relative_median`, `relative_p25`, `relative_p75`: revenue over what the budget fit predicts, 1 = as expected. `overall_relative_median`: the same over all films |
+| `extension_films.json` | `films` columns `id`, `title`, `year`, `genre` (coded), `runtime` (minutes), `vote_average`, `vote_count`. `runtime_bins[]`: `lo`, `hi` (minutes), `open_low`, `open_high` (the end bins also hold every shorter or longer film), `n`, rating `mean`, `median`, `p25`, `p75`, and `thin` (fewer than `runtime_min_bin_n` films). `top_voted[]` adds `rating_rank` (1 = highest rated in the set). `pearson_runtime_rating`, `spearman_logvotes_rating`: the correlations quoted in views 07 and 08 |
+| `view09_studios.json` | `studios[]`: `name`, `films`, `revenue_credited` and `revenue_adj_credited` (each film's revenue split equally among its companies), `share_of_total_adj`, `median_revenue_adj_per_film`. `concentration[]`: `decade`, `films`, `partial` (decade not complete in the data), `top5_share`, `top10_share`. `unknown_films`: films with no company listed |
+| `ml_revenue.json` | `metrics` for the leaky and honest models on training and test films, and the budget only `baseline_test`. `misleading_points` and `honest_points` as columns: `actual` and `predicted` revenue (US$ of the base year), plus `predicted_leaky` and `predicted_baseline` for the honest points |
+| `ml_hit.json` | A hit earns at least `hit_roi` times its budget. `base_rate_*`, `accuracy_test`, `majority_accuracy_test`, `roc_auc_test`, `brier_test`; `calibration[]` (`bin_lo`, `bin_hi`, `mean_predicted`, `observed_rate`, `n`); `surprises` lists films the model got most wrong, with `prob_hit` and `roi` |
+| `ml_drivers.json` | `importance_honest[]`, `importance_leaky[]`: permutation importance per feature `family` (`mean`, `std`). `partial_dependence`: model output as one feature varies |
+| `ml_predictor.json` | A precomputed grid for the what-if tool. `axes` lists each input's values, `index_order` says how they flatten into the arrays. `p10`, `median`, `p90` are revenue in units of `money_unit` US$ of the base year; `hit_prob` is the chance of a hit. `fixed` holds the inputs kept constant |
+
 ## Validation
 
 `validate.py` reads thresholds back from `meta.json` and asserts:
@@ -183,7 +278,8 @@ now sits at about 496 KB, close to its budget.
 - years inside the configured range;
 - the step log chains correctly and ends at the stated film-set sizes;
 - columnar arrays all have the same length, views 01 and 05 hold the same films;
-- view 02 counts sum to its film count and there is one more bin edge than counts;
+- view 02 counts sum to its film count, there is one more bin edge than counts, all bins
+  are equally wide, and the width is the Freedman-Diaconis width rounded up to the next step;
 - view 03 has 9 unique genres ending in Other, a complete year by genre grid, every year
   above the minimum, and shares summing to 1 per year;
 - view 04's nominal and adjusted top 25 orderings differ, and every view 04 id is in view 05;
