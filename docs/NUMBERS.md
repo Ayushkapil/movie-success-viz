@@ -1,6 +1,6 @@
 # Numbers
 
-Every figure on the site, with the file and field it comes from. Values match the working tree after the Session 12 merge of the TMDB API data (not yet committed): the JSON in `web/public/data/` and the site's code and copy as they stand there. They were computed by running the site's own formatting and summary code (`web/src/content/copy.ts`, `web/src/lib/encodings.ts`, `web/src/lib/extension.ts`, `web/src/lib/model.ts`, `web/src/lib/format.ts`). `python data/build.py` regenerates the JSON; after that these values change. Dollar figures use compact form (for example $2.8B) as on the site. Where a value depends on the chart version or a control, each variant is listed.
+Every figure on the site, with the file and field it comes from. Values match the JSON in `web/public/data/` and the site's code and copy as committed after Session 15 (rating bins chosen by the Freedman-Diaconis rule, model files rebuilt with the pinned libraries). They were computed by running the site's own formatting and summary code (`web/src/content/copy.ts`, `web/src/lib/encodings.ts`, `web/src/lib/extension.ts`, `web/src/lib/model.ts`, `web/src/lib/format.ts`). `python data/build.py` regenerates the JSON; after that these values change. Dollar figures use compact form (for example $2.8B) as on the site. Where a value depends on the chart version or a control, each variant is listed.
 
 Sections follow page order. Views 01 to 04, 06 and 10 have a chart version toggle (as often published, honest redesign); the other extension views show one version. Views 06 to 13 come after the conclusion, in two marked parts ("Beyond the proposal" and the model part). Per-film tooltip and table values are described by field, not listed row by row.
 
@@ -36,17 +36,17 @@ Data: `view02_ratings.json` (type `View02Data`). Catalogue film set, films with 
 
 | Where | Says | Source | Value |
 |---|---|---|---|
-| Loaded line | Films and number of bins | `count`, `counts.length` | 33,099 films in 20 bins |
-| Caption, honest | Minimum votes for a film to count | `min_vote_count` | Zero baseline, full 0 to 10 range. Only films with at least 50 votes, so a rating from a handful of voters cannot put a film at either end. |
+| Loaded line | Films and number of bins | `count`, `counts.length` | 33,099 films in 100 bins |
+| Caption, honest | Minimum votes for a film to count; bin width and the rule behind it | `min_vote_count`, `bin_width`, `bin_rule.freedman_diaconis`, `bin_rule.step` | Zero baseline, full 0 to 10 range. Only films with at least 50 votes, so a rating from a handful of voters cannot put a film at either end. Bins are 0.1 wide: the Freedman-Diaconis width for these ratings (0.07), rounded up to a whole step of 0.1. |
 | Annotation (honest) | Mean and median label | `stats.mean`, `stats.median` | Mean 6.38, median 6.4 |
 | Annotation (honest) | Shaded band: share of films and band edges | `stats.share_in_band`, `stats.band_low`, `stats.band_high` | 77.6% of films rate 5.5 to 7.5 |
-| Step 2 annotation (misleading) | Y axis start, drawn ratio, real ratio of tallest to shortest visible bar | `counts` in bins inside the x window; `view02Distortion` in `encodings.ts` | The y axis starts at 2,000, not 0. The tallest bar is drawn 22 times the height of the shortest; it holds 3.4 times as many films. |
+| Step 2 annotation (misleading) | Y axis start, drawn ratio, real ratio of tallest to shortest visible bar | `counts` in bins inside the x window; `view02Distortion` in `encodings.ts` | The y axis starts at 200, not 0. The tallest bar is drawn 27 times the height of the shortest; it holds 6.2 times as many films. |
 | Axis, misleading | X window (5th and 95th percentile of rating, rounded) | `stats.p5`, `stats.p95` | 5 to 8 (p5 4.85, p95 7.69) |
-| Axis, misleading | Y axis range | `counts` (min of bins in window, max of all, nice) | 2,000 to 8,000 |
-| Axis, honest | X and Y range | fixed 0 to 10; 0 to max of `counts` | 0 to 10; 0 to 7,565 |
+| Axis, misleading | Y axis range | `counts` (min of bins in window, max of all, nice) | 200 to 1,600 |
+| Axis, honest | X and Y range | fixed 0 to 10; 0 to max of `counts` | 0 to 10; 0 to 1,563 |
 | Axis label | Rating scale | fixed constant (`view02Encoding`, x domain 0 to 10) | Average rating (0 to 10) |
-| Tooltip | Bin range, film count, share of all films | `bin_edges[i]`, `bin_edges[i+1]`, `counts[i]`, `count` | tallest bin: 6.5 to 7.0: 7,565 films (22.9%) |
-| Table (hidden) | Rating from, rating to, films, one row per bin | `bin_edges`, `counts` | 20 rows, counts: 0, 0, 0, 3, 8, 26, 66, 191, 538, 1186, 2749, 5036, 7351, 7565, 5510, 2255, 543, 63, 7, 2 |
+| Tooltip | Bin range, film count, share of all films | `bin_edges[i]`, `bin_edges[i+1]`, `counts[i]`, `count` | tallest bin: 6.6 to 6.7: 1,563 films (4.7%) |
+| Table (hidden) | Rating from, rating to, films, one row per bin | `bin_edges`, `counts` | 100 rows, one per 0.1 step from 0.0 to 10.0. Bins below 1.7 are empty; the 30 bins in the misleading x window (5.0 to 8.0) run from 251 to 1,563 films. Full counts in `counts`. |
 
 ## View 03: Which genres are actually growing?
 
