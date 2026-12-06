@@ -4,6 +4,44 @@ Updated at the end of every session. Newest session first.
 
 ---
 
+## Session 15 (2026-12-06): course concepts check, palette, bins, data dictionary
+
+**Status:** The user shared the lecture slides and asked which concepts still need work,
+keeping it simple. Most were already covered; three small gaps were found and fixed. Type
+check, tests (79), build, `validate.py` and the new palette check pass; views 01 to 03
+checked in the browser at desktop and 375px; all figures re-exported. Not committed.
+
+### Completed
+
+- Genre palette (`theme.ts`): the old eight colors plus gray failed 12 of 36 pairs on a
+  color-blindness check (Comedy and Documentary were close even for normal vision). New
+  colors keep the old hues as closely as possible and pass every pair. The check is
+  `npm run check:palette` (`web/scripts/check-palette.mjs`): Machado et al. (2009)
+  simulation, OKLab distance, every pair because view 01 mixes all genres. METHODS.md
+  section 6 documents it.
+- View 02 bin width: was a fixed 0.5 with no reason given. `build.py` now uses the
+  Freedman-Diaconis width rounded up to a step of 0.1 (0.072 becomes 0.1, 100 bins), and
+  bins in integer tenths so float edges cannot misplace a rating. `view02_ratings.json`
+  gains `bin_rule`; `meta.json` gains `rules.rating_bins`; `validate.py` checks the
+  rule. The honest caption and the Methods rules quote it from the data (TEAM REVIEW).
+- Data dictionary: new section in `data/README.md` with the source columns, derived
+  fields and every output file's fields, types and units.
+
+### Found, not fixed
+
+- `build.py` is not reproducible for the model files: two runs on the same inputs gave
+  different `ml_*.json` numbers (accuracy, calibration). The committed model files and
+  `meta.json`'s `ml` section were kept as they were. Likely an unseeded random step in
+  `ml.py`; worth a look before the next rebuild.
+
+### Next step
+
+1. Team: review the new view 02 caption sentence (TEAM REVIEW in `copy.ts`).
+2. Find and seed the random step in `ml.py`.
+3. Session 14's items still stand.
+
+---
+
 ## Session 14 (2026-12-04): new typefaces, plainer controls, a shorter hero
 
 **Status:** The user said the site feels a little AI made, asked for work on the
