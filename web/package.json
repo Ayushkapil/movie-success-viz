@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "figures": "node scripts/export-figures.mjs"
+    "figures": "node scripts/export-figures.mjs",
+    "check:palette": "node scripts/check-palette.mjs"
   },
   "dependencies": {
     "@visx/axis": "^4.0.0",

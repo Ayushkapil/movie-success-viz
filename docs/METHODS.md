@@ -450,24 +450,33 @@ are native inputs with visible values. A data table lists all films.
 
 Source: `web/src/lib/theme.ts`.
 
-- **Palette.** `GENRE_SLOTS` holds 8 fixed colors, in order: `#2a78d6`, `#eb6834`, `#1baf7a`,
-  `#eda100`, `#e87ba4`, `#008300`, `#6250d6`, `#e34948`.
+- **Palette.** `GENRE_SLOTS` holds 8 fixed colors, in order: `#3a92e4`, `#d86138`, `#52c675`,
+  `#d8a101`, `#c59db8`, `#416101`, `#3b55ad`, `#9e3d5a`.
 - **Assignment rule.** `makeGenreColor(genres)` takes the `genres` list from `view03_genres.json`,
   removes `Other`, and gives slot i to the i-th remaining genre. The list is ordered by the data
   (top genres by tag count), so the assignment is decided by the data, not typed. With the
-  current list: Drama `#2a78d6`, Comedy `#eb6834`, Thriller `#1baf7a`, Romance `#eda100`,
-  Action `#e87ba4`, Horror `#008300`, Crime `#6250d6`, Documentary `#e34948`.
+  current list: Drama `#3a92e4`, Comedy `#d86138`, Thriller `#52c675`, Romance `#d8a101`,
+  Action `#c59db8`, Horror `#416101`, Crime `#3b55ad`, Documentary `#9e3d5a`.
 - **Other.** `Other` and any genre not in the colored list (for example, a film whose primary
-  genre is Adventure) use the neutral gray `OTHER_GRAY = #8c8b86`.
+  genre is Adventure) use the neutral gray `OTHER_GRAY = #7f7e7a`.
 - **One lookup for the whole page.** `App.tsx` builds the lookup once from view 03's genre list
   and provides it through context (`GenreColorContext`, `GenreListContext`). Every view and the
   legend read colors from it. This is why view 01 loads view 03's data.
 - **Mode.** Color is not an input to any function in `encodings.ts`, so it cannot change
   between modes. The mode only changes positions, scales and ordering.
-- **Contrast note in code.** The comment on `GENRE_SLOTS` says every adjacent pair passes the
-  color-vision-deficiency and normal-vision separation checks against the `#faf9f6` surface.
-  It also says that three of the slots are below 3:1 contrast on the surface (the comment names
-  "slots 3, 4 and 5"), so charts using them also carry visible labels or a data table.
+- **Color-blindness check.** `npm run check:palette` (in `web/`, script
+  `web/scripts/check-palette.mjs`) reads the palette from `theme.ts` and checks every pair of
+  the nine colors, gray included, not only neighbors, because view 01 mixes all genres in one
+  scatter. It simulates protanopia, deuteranopia and tritanopia with the Machado, Oliveira and
+  Fernandes (2009) matrices and measures OKLab distance (x 100). A pair fails below 15 for
+  normal vision, below 8 under protanopia or deuteranopia, or below 6 under tritanopia. The
+  current palette passes all 36 pairs. The palette before session 15 passed its neighbors
+  but failed 12 pairs overall (Comedy and Documentary were 7 apart even for normal vision;
+  Comedy and Horror merged under protanopia), so it was replaced by a palette searched for
+  close to the old hues.
+- **Grayscale and contrast.** Nine colors cannot all differ in lightness, and slots 2, 3 and 4
+  are below 3:1 contrast on the `#faf9f6` surface. So color is never the only cue: every chart
+  that uses genre color also has the legend, tooltips and a data table.
 - **Where genre color is used.** Views 01 and 03 (marks, legend, tooltip swatches). Views 02, 04
   and 05 use gray and the accent color only, as do views 06 to 13 (section 10.5).
 - **UI colors** (ink, surface, rule, accent) come from CSS variables in `index.css`.

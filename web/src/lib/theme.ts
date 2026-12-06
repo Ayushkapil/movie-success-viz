@@ -17,24 +17,26 @@ export const color = {
 /**
  * Qualitative palette for genres, in fixed slot order. Slot i goes to the i-th genre in
  * view03's `genres` list (top genres by count, decided by the data), in every view, in
- * both modes. Checked with the dataviz palette validator against the #faf9f6 surface:
- * every adjacent pair passes the color-vision-deficiency and normal-vision separation
- * checks. Slots 3, 4 and 5 are below 3:1 contrast on the surface, so charts using them
- * must also carry visible labels or a data table.
+ * both modes. View 01 mixes every genre in one scatter, so EVERY pair (gray included) must
+ * stay apart, not only neighbors. `npm run check:palette` checks that: OKLab distance of at
+ * least 15 for normal vision, 8 under simulated protanopia and deuteranopia, 6 under
+ * tritanopia. Slots 2, 3 and 4 are below 3:1 contrast on the #faf9f6 surface, and nine
+ * colors cannot all differ in grayscale, so color is never the only cue: every chart that
+ * uses it also has the legend, tooltips and a data table.
  */
 export const GENRE_SLOTS = [
-  '#2a78d6',
-  '#eb6834',
-  '#1baf7a',
-  '#eda100',
-  '#e87ba4',
-  '#008300',
-  '#6250d6',
-  '#e34948',
+  '#3a92e4',
+  '#d86138',
+  '#52c675',
+  '#d8a101',
+  '#c59db8',
+  '#416101',
+  '#3b55ad',
+  '#9e3d5a',
 ] as const
 
 /** Neutral gray for "Other" and for any genre outside the top list. Low chroma on purpose. */
-export const OTHER_GRAY = '#8c8b86'
+export const OTHER_GRAY = '#7f7e7a'
 
 export const OTHER_GENRE = 'Other'
 
